@@ -53,15 +53,22 @@ $report_query = static function (
     }
 };
 
-/* Confirm admin permissions using the current database role. */
+/*
+ * Reviewer access, from the current database role: a partner admin may open the reports
+ * (and documents) in their review list: their organisation's reports and the shared queue.
+ * Super admins do not review reports. Everyone else only sees their own reports.
+ */
 $is_admin = false;
+$reviewer_organisation_id = 0;
 
-if (function_exists('content_user_is_admin')) {
-    try {
-        $is_admin = content_user_is_admin();
-    } catch (Throwable $exception) {
-        error_log('DiSSENT: report admin permission check failed.');
+try {
+    $current_account = account_current();
+    if ($current_account && in_array($current_account['role'], REVIEWER_ROLES, true) && $current_account['organisation_id']) {
+        $is_admin = true;
+        $reviewer_organisation_id = (int) $current_account['organisation_id'];
     }
+} catch (Throwable $exception) {
+    error_log('DiSSENT: report reviewer permission check failed.');
 }
 
 /* Validate that the storage folder is outside the public web folder. */
@@ -137,10 +144,10 @@ if (isset($_GET['document'])) {
             FROM report_documents d
             JOIN reports r ON r.id = d.report_id
             WHERE d.id = ?
-            AND (r.user_id = ? OR ? = 1)
+            AND (r.user_id = ? OR (? = 1 AND (r.organisation_id IS NULL OR r.organisation_id = ?)))
             LIMIT 1",
-            'iii',
-            array($document_id, $user_id, $is_admin ? 1 : 0)
+            'iiii',
+            array($document_id, $user_id, $is_admin ? 1 : 0, $reviewer_organisation_id)
         );
 
         $result = mysqli_stmt_get_result($stmt);
@@ -445,19 +452,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $transaction_started = true;
 
+                /*
+                 * Review list: the author's partner organisation (journalists and partner
+                 * admins), otherwise NULL = the shared queue that every partner admin sees.
+                 */
                 $stmt = $report_query(
                     "INSERT INTO reports
                         (user_id, title, category, description,
-                        location, evidence, status)
-                    VALUES (?, ?, ?, ?, ?, ?, 'Pending')",
-                    'isssss',
+                        location, evidence, status, organisation_id)
+                    SELECT ?, ?, ?, ?, ?, ?, 'Pending',
+                        (SELECT IF(u.role IN ('journalist', 'partner_admin'), u.organisation_id, NULL)
+                         FROM users u WHERE u.id = ?)",
+                    'isssssi',
                     array(
                         $user_id,
                         $form['title'],
                         $form['category'],
                         $form['description'],
                         $form['location'],
-                        $form['evidence']
+                        $form['evidence'],
+                        $user_id
                     )
                 );
 
@@ -536,10 +550,10 @@ try {
     if ($review_id !== null) {
         $sql .=
             " WHERE r.id = ?
-            AND (r.user_id = ? OR ? = 1)";
+            AND (r.user_id = ? OR (? = 1 AND (r.organisation_id IS NULL OR r.organisation_id = ?)))";
 
-        $types = 'iii';
-        $values = array($review_id, $user_id, $is_admin ? 1 : 0);
+        $types = 'iiii';
+        $values = array($review_id, $user_id, $is_admin ? 1 : 0, $reviewer_organisation_id);
     } else {
         $sql .= " WHERE r.user_id = ?";
         $types = 'i';
@@ -715,8 +729,8 @@ $status_labels = array(
                             aria-describedby="documentHelp"
                         >
                         <small id="documentHelp" class="report-help">
-                            One PDF, up to 5 MB. Only you and administrators
-                            can download it through this page.
+                            One PDF, up to 5 MB. Only you and the partner admins
+                            who review your report can download it.
                             Approval does not make the document public.
                         </small>
                     </div>
@@ -742,9 +756,9 @@ $status_labels = array(
 
         <?php if ($review_id !== null): ?>
             <p class="report-navigation">
-                <a href="<?php echo $is_admin ? 'admin.php' : 'reports.php'; ?>">
+                <a href="<?php echo $is_admin ? 'review.php' : 'reports.php'; ?>">
                     <?php echo $is_admin
-                        ? 'Back to admin review'
+                        ? 'Back to report review'
                         : 'Back to my reports'; ?>
                 </a>
             </p>

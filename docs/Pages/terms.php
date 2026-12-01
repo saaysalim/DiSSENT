@@ -77,7 +77,7 @@ require_once __DIR__ . '/../backend/content.php';
     <section class="info-card" aria-labelledby="reviewTermsHeading">
         <h2 id="reviewTermsHeading">Review and publication</h2>
         <ul>
-            <li>An administrator reviews every report before it is published, and may reject it. You see the reason.</li>
+            <li>A partner admin reviews every report before it is published, and may reject it. You see the reason.</li>
             <li>Messages with a file or personal details are read by an administrator before delivery, and may be rejected.</li>
             <li>An approved report is shown publicly in the Media Centre with your name and professional category. Its fingerprint is recorded on a blockchain, which cannot be deleted.</li>
             <li>Approval is an editorial decision. The blockchain record shows that the text has not changed; it does not prove that the report is true.</li>

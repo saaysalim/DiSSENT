@@ -22,7 +22,7 @@ $_SERVER['SCRIPT_NAME'] = '/Pages/seed.php';
 
 require '/var/www/html/backend/db.php';
 require '/var/www/html/backend/content.php';
-require '/var/www/html/backend/mailer.php';
+require_once '/var/www/html/backend/mailer.php';
 
 $accounts = array(
     'mict' => array('email' => 'mict-admin@example.com', 'name' => 'MiCT Partner Admin (test)'),
@@ -35,10 +35,13 @@ foreach (array_slice($argv, 1) as $arg) {
     }
 }
 
+require_once '/var/www/html/backend/organisations.php';
+
 foreach ($accounts as $slug => $account) {
     $stmt = mysqli_prepare($conn, 'SELECT id FROM organisations WHERE slug = ?');
     if (!$stmt) {
-        fwrite(STDERR, "Run the migration 2026-12-01_partner_review.sql first.\n");
+        fwrite(STDERR, "Run the migration 2026-12-01_partner_review.sql first.
+");
         exit(1);
     }
     mysqli_stmt_bind_param($stmt, 's', $slug);
@@ -47,48 +50,17 @@ foreach ($accounts as $slug => $account) {
     mysqli_stmt_close($stmt);
 
     if ($organisation_id === 0) {
-        fwrite(STDERR, "Organisation '$slug' not found.\n");
+        fwrite(STDERR, "Organisation '$slug' not found.
+");
         continue;
     }
 
-    $email = $account['email'];
-    $stmt = mysqli_prepare($conn, 'SELECT id, role FROM users WHERE email = ?');
-    mysqli_stmt_bind_param($stmt, 's', $email);
-    mysqli_stmt_execute($stmt);
-    $existing = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-    mysqli_stmt_close($stmt);
-
-    if ($existing && !in_array($existing['role'], array('partner_admin', 'user'), true)) {
-        echo "$email is a '{$existing['role']}' account: left unchanged.\n";
-        continue;
+    // Same code as the Organisations page. An existing partner admin gets a fresh password link.
+    list($ok, $message) = partner_admin_add($organisation_id, $account['name'], $account['email']);
+    if ($ok && strpos($message, 'already a partner admin') !== false) {
+        $sent = send_password_reset_email($account['email'], app_page_url('reset_password.php?token=' . create_password_reset($account['email'])));
+        $message .= $sent ? ' A new password link was sent (see Mailpit).' : ' The email could not be sent.';
     }
-
-    if ($existing) {
-        $stmt = mysqli_prepare($conn, "UPDATE users SET role = 'partner_admin', organisation_id = ? WHERE id = ?");
-        mysqli_stmt_bind_param($stmt, 'ii', $organisation_id, $existing['id']);
-        $status = 'already existed';
-    } else {
-        // Random password nobody knows; the email link sets the real one.
-        $hash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
-        $category = 'Media Organisation';
-        $stmt = mysqli_prepare(
-            $conn,
-            "INSERT INTO users (fullname, email, password, role, organisation, organisation_id, consent_at)
-             VALUES (?, ?, ?, 'partner_admin', ?, ?, CURRENT_TIMESTAMP)"
-        );
-        mysqli_stmt_bind_param($stmt, 'ssssi', $account['name'], $email, $hash, $category, $organisation_id);
-        $status = 'created';
-    }
-
-    if (!mysqli_stmt_execute($stmt)) {
-        fwrite(STDERR, "Could not save $email.\n");
-        continue;
-    }
-    mysqli_stmt_close($stmt);
-
-    $token = create_password_reset($email);
-    $sent = send_password_reset_email($email, app_page_url('reset_password.php?token=' . $token));
-
-    echo strtoupper($slug) . " partner admin $email: $status; "
-        . ($sent ? 'password link sent (see Mailpit).' : 'the email could not be sent; use "Forgot password" on the login page.') . "\n";
+    echo strtoupper($slug) . ': ' . $message . "
+";
 }

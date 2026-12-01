@@ -24,7 +24,7 @@ $benefits = array(
     ),
     array(
         'title' => 'Clear Review Process',
-        'text' => 'Submit reports for administrator review and follow their progress through pending, approved or rejected decisions.'
+        'text' => 'Submit reports for review by a partner organisation and follow their progress through pending, approved or rejected decisions.'
     ),
     array(
         'title' => 'Information Integrity',
@@ -212,15 +212,15 @@ $is_logged_in = isset($_SESSION['user_id']);
             <div class="about-diagram__picture">
                 <svg class="about-diagram__svg" viewBox="0 0 320 420" width="320" height="420" role="img" aria-labelledby="reviewDiagram-title reviewDiagram-desc" font-family="Arial, Helvetica, sans-serif">
                     <title id="reviewDiagram-title">How a report is reviewed</title>
-                    <desc id="reviewDiagram-desc">A member submits a report, which is pending. An administrator reads it and approves or rejects it. Approved reports are published in the Media Centre. After that, their fingerprint is recorded on the Hyperledger Fabric blockchain. Rejected reports are not published and the reason is shown to the member.</desc>
+                    <desc id="reviewDiagram-desc">A member submits a report, which is pending. A partner admin from a partner organisation reads it and approves or rejects it. Approved reports are published in the Media Centre. After that, their fingerprint is recorded on the Hyperledger Fabric blockchain. Rejected reports are not published and the reason is shown to the member.</desc>
                     <defs><marker id="reviewDiagram-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#526c96"/></marker></defs>
                     <rect x="24" y="10" width="272" height="54" rx="10" fill="#10244d" stroke="#10244d" stroke-width="2"/>
                     <text x="160" y="34" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">A member submits a report</text>
                     <text x="160" y="51" text-anchor="middle" fill="#ffffff" font-size="13">Status: Pending</text>
                     <line x1="160" y1="64" x2="160" y2="92" stroke="#526c96" stroke-width="2" marker-end="url(#reviewDiagram-arrow)"/>
                     <rect x="24" y="94" width="272" height="54" rx="10" fill="#fff8e6" stroke="#b7791f" stroke-width="2"/>
-                    <text x="160" y="118" text-anchor="middle" fill="#4a3500" font-size="13" font-weight="700">An administrator reads it</text>
-                    <text x="160" y="135" text-anchor="middle" fill="#4a3500" font-size="13">on the Admin page</text>
+                    <text x="160" y="118" text-anchor="middle" fill="#4a3500" font-size="13" font-weight="700">A partner admin reads it</text>
+                    <text x="160" y="135" text-anchor="middle" fill="#4a3500" font-size="13">on the Review page</text>
                     <line x1="160" y1="148" x2="89" y2="232" stroke="#526c96" stroke-width="2" marker-end="url(#reviewDiagram-arrow)"/>
                     <rect x="28" y="178" width="72" height="24" rx="12" fill="#1f6f43"/><text x="64" y="194" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Approve</text>
                     <line x1="160" y1="148" x2="231" y2="232" stroke="#526c96" stroke-width="2" marker-end="url(#reviewDiagram-arrow)"/>
@@ -244,7 +244,7 @@ $is_logged_in = isset($_SESSION['user_id']);
                 <h3>2. How a report is reviewed</h3>
                 <ol>
                     <li>A member submits a report. Its status is &ldquo;Pending&rdquo;.</li>
-                    <li>An administrator reads it on the Admin page.</li>
+                    <li>A partner admin (a reviewer from a partner organisation such as MiCT or ECHO) reads it on the Review page. A person always decides.</li>
                     <li>Approve: the report is published in the Media Centre.</li>
                     <li>Blockchain: right after publication, the website asks the blockchain service to record the report&rsquo;s fingerprint (hash) on Hyperledger Fabric. If the service is offline, the report stays published and waits; an administrator can try again, and the Verification page lists it as waiting.</li>
                     <li>Reject: the report is not published, and the member sees the reason.</li>

@@ -459,7 +459,7 @@ if ($chain_intact === true) {
             <h2 id="verificationMeaningHeading">What Does Verification Mean?</h2>
 
             <p>
-                An administrator reviews a report before approving publication.
+                A partner admin reviews a report before approving publication.
                 A recorded hash can support checks for changes to the content
                 that was originally recorded.
             </p>

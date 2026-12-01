@@ -395,7 +395,7 @@ function report_categories()
 function report_status_explanation($status)
 {
     $explanations = array(
-        'Pending' => 'Waiting for an administrator to review it.',
+        'Pending' => 'Waiting for a partner admin to review it.',
         'Approved' => 'Published in the Media Centre and sent to the verification service.',
         'Rejected' => 'Not published. The reason is shown with the report.',
     );
@@ -777,6 +777,82 @@ function register_notice_recent($email)
  * 'admin' is the role before the migration; it is still accepted as super admin.
  */
 const ADMIN_PAGE_ROLES = array('super_admin', 'admin');
+const REVIEWER_ROLES = array('partner_admin');
+
+/*
+ * The logged-in account, read fresh from the database (never trust the session role):
+ * array(id, fullname, role, organisation_id, organisation_name), or null.
+ */
+function account_current()
+{
+    global $conn;
+
+    $user_id = $_SESSION['user_id'] ?? null;
+    if (!is_scalar($user_id) || filter_var($user_id, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1))) === false || !db_ready()) {
+        return null;
+    }
+
+    $stmt = mysqli_prepare(
+        $conn,
+        "SELECT u.id, u.fullname, u.role, u.organisation_id, o.name AS organisation_name
+         FROM users u LEFT JOIN organisations o ON o.id = u.organisation_id
+         WHERE u.id = ? AND u.role <> 'deleted' LIMIT 1"
+    );
+    if (!$stmt) {
+        throw new RuntimeException('Could not check account permissions.');
+    }
+    $user_id = (int) $user_id;
+    mysqli_stmt_bind_param($stmt, 'i', $user_id);
+    if (!mysqli_stmt_execute($stmt)) {
+        throw new RuntimeException('Could not check account permissions.');
+    }
+    $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+
+    if (!$row) {
+        return null;
+    }
+    $row['id'] = (int) $row['id'];
+    $row['organisation_id'] = $row['organisation_id'] !== null ? (int) $row['organisation_id'] : null;
+    return $row;
+}
+
+// Server-side role check for a page or action: 403 "no permission" page otherwise.
+function require_role(array $roles)
+{
+    require_login();
+
+    if (!db_ready()) {
+        require_once __DIR__ . '/db.php';
+    }
+
+    try {
+        $account = account_current();
+    } catch (Throwable $exception) {
+        error_log('DiSSENT: role check failed.');
+        http_response_code(503);
+        exit('Account permissions could not be checked. Please try again.');
+    }
+
+    if (!$account || !in_array($account['role'], $roles, true)) {
+        http_response_code(403);
+        require __DIR__ . '/../includes/no_permission.php';
+        exit();
+    }
+
+    return $account;
+}
+
+// May this account review a report? Partner admins: their organisation's reports and the
+// shared queue (reports whose organisation_id is NULL). Super admins never review reports.
+function can_review_report($account, $report_organisation_id)
+{
+    if (!is_array($account) || !in_array($account['role'] ?? '', REVIEWER_ROLES, true) || empty($account['organisation_id'])) {
+        return false;
+    }
+    return $report_organisation_id === null || $report_organisation_id === ''
+        || (int) $report_organisation_id === (int) $account['organisation_id'];
+}
 
 // Plain-English account type, e.g. "Partner admin, MiCT". Reads the database.
 function account_role_label($user_id)
@@ -1459,11 +1535,11 @@ function faq_items()
                 ),
                 array(
                     'q' => 'What happens after I submit?',
-                    'a' => 'An administrator reads your report and makes one decision. You can see the status under "My reports": "Pending review" means it is waiting for an administrator. "Approved" means it is published in the Media Centre and sent to the verification service. "Rejected" means it is not published; the reason is shown under the report. Older reports may show "Legacy verification status".',
+                    'a' => 'A partner admin (a reviewer from a partner organisation such as MiCT or ECHO) reads your report and makes one decision. If you joined an organisation through an invite, your report goes to the partner admins of that organisation; otherwise it goes to a shared list that the partner admins of every organisation can see. You can see the status under "My reports": "Pending review" means it is waiting for a partner admin. "Approved" means it is published in the Media Centre and sent to the verification service. "Rejected" means it is not published; the reason is shown under the report. Older reports may show "Legacy verification status".',
                 ),
                 array(
-                    'q' => 'What does the administrator do?',
-                    'a' => 'On the Admin page, the administrator opens "Read report and review" and can open the report and its document. They then press "Approve for publication" or "Reject report". A reason is required to reject. Each report gets one decision, and every decision is saved in an activity log.',
+                    'q' => 'Who reviews my report, and how?',
+                    'a' => 'On the Review page, the partner admin opens "Read report and decide" and can open the report and its document. They then press "Approve and publish" or "Reject report". A reason is required to reject, and the journalist sees it. Each report gets one decision by a person, never automatically, and every decision is saved in an activity log (who, when, decision and reason). Partner admins cannot decide their own reports.',
                 ),
                 array(
                     'q' => 'Can I edit or delete a report after submitting it?',
@@ -1478,11 +1554,11 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'What does "recorded on the blockchain" mean?',
-                    'a' => 'When an administrator approves a report, DiSSENT sends a digital fingerprint (a hash) of the report text to the verification service, which stores it on a Hyperledger Fabric blockchain. This happens right after the report is published. If the text were changed later, its fingerprint would no longer match the recorded one, so a matching fingerprint shows the text has not changed since it was recorded. If the service is offline at that moment, the report is still published and the Verification page lists it under "Waiting to be recorded on the blockchain" until it is recorded. It does not prove that what the report says is true; that is what editorial review is for.',
+                    'a' => 'When a partner admin approves a report, DiSSENT sends a digital fingerprint (a hash) of the report text to the verification service, which stores it on a Hyperledger Fabric blockchain. This happens right after the report is published. If the text were changed later, its fingerprint would no longer match the recorded one, so a matching fingerprint shows the text has not changed since it was recorded. If the service is offline at that moment, the report is still published and the Verification page lists it under "Waiting to be recorded on the blockchain" until it is recorded. It does not prove that what the report says is true; that is what editorial review is for.',
                 ),
                 array(
                     'q' => 'What do the recording statuses mean?',
-                    'a' => 'Administrators see a "Blockchain recording status" for each report. "Reported recorded" means the verification service confirmed it saved the record. "Unconfirmed" means the service did not answer in time, so the record may or may not have been saved. "Unknown" means nothing has been recorded, for example because the report is still pending or was rejected. For a published report without a record, an administrator can press "Record on blockchain now" on the Admin page to try again; it is only shown as recorded when the service confirms it.',
+                    'a' => 'Each report has a "Blockchain recording status". "Reported recorded" means the verification service confirmed it saved the record. "Unconfirmed" means the service did not answer in time, so the record may or may not have been saved. "Unknown" means nothing has been recorded, for example because the report is still pending or was rejected. For a published report without a record, the super admin can press "Record on blockchain now" on the Admin page to try again; it is only shown as recorded when the service confirms it.',
                 ),
                 array(
                     'q' => 'What is chain integrity?',
@@ -1543,7 +1619,7 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'Who can see my reports?',
-                    'a' => 'Before a decision, only you and administrators can see your report. When it is approved, it is published in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link, and your name and professional category. Your uploaded PDF is never public: only you and administrators can download it.',
+                    'a' => 'Before a decision, only you and the partner admins who review it can see your report. When it is approved, it is published in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link, and your name and professional category. Your uploaded PDF is never public: only you and the partner admins who review your report can download it.',
                 ),
                 array(
                     'q' => 'Who can see my name?',

@@ -122,7 +122,7 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
         <p>Welcome to DiSSENT. Here are four good first steps:</p>
         <ol>
             <li><a href="profile.php">Check your profile</a>: your name, professional category and picture.</li>
-            <li><a href="reports.php">Submit your first report</a>. An administrator reviews it before it is published.</li>
+            <li><a href="reports.php">Submit your first report</a>. A partner admin reviews it before it is published.</li>
             <li><a href="messaging.php">Send a message</a> to another member.</li>
             <li>Read the <a href="user_guide.php">User guide</a> for step-by-step help.</li>
         </ol>
@@ -206,8 +206,10 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
     <?php if ($account_role !== ''): ?>
         <div class="activity-card">
             <?php if (in_array($account_role, ADMIN_PAGE_ROLES, true)): ?>
-                You are the <strong>super admin</strong>: you can also use the <a href="admin.php">Admin page</a>.
-            <?php elseif (in_array($account_role, array('partner_admin', 'journalist'), true)): ?>
+                You are the <strong>super admin</strong>: you can also use the <a href="admin.php">Admin page</a> (organisations, partner admins, held messages, blockchain records). Reports are reviewed by partner admins.
+            <?php elseif ($account_role === 'partner_admin'): ?>
+                Your account: <strong><?php echo e(account_role_label($user_id)); ?></strong>. Review your organisation&rsquo;s reports and the shared queue on the <a href="review.php">Review page</a>.
+            <?php elseif ($account_role === 'journalist'): ?>
                 Your account: <strong><?php echo e(account_role_label($user_id)); ?></strong>. You can submit reports and send messages.
             <?php else: ?>
                 You have a <strong>member account</strong>: you can submit reports and send messages.

@@ -6,14 +6,17 @@ if (session_status() === PHP_SESSION_NONE) {
 $current_page = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $is_logged_in = isset($_SESSION['user_id']);
 $is_admin = false;
+$is_reviewer = false;
 
-// This controls the navigation link only.
-// The admin page must still enforce require_admin().
-if ($is_logged_in && function_exists('content_user_is_admin')) {
+// This controls the navigation links only. Every page and action checks the role itself
+// on the server (require_role() in backend/content.php).
+if ($is_logged_in && function_exists('account_current')) {
     try {
-        $is_admin = content_user_is_admin();
+        $header_account = account_current();
+        $is_admin = $header_account && in_array($header_account['role'], ADMIN_PAGE_ROLES, true);
+        $is_reviewer = $header_account && in_array($header_account['role'], REVIEWER_ROLES, true);
     } catch (Throwable $exception) {
-        error_log('DiSSENT: header admin permission check unavailable.');
+        error_log('DiSSENT: header permission check unavailable.');
     }
 }
 
@@ -43,6 +46,10 @@ if ($is_logged_in) {
 
 if ($is_admin) {
     $nav_links['admin.php'] = 'Admin';
+}
+
+if ($is_reviewer) {
+    $nav_links['review.php'] = 'Review';
 }
 
 // Number of unread messages and message requests, shown on "Messaging".

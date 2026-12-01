@@ -158,7 +158,7 @@ $is_logged_in = isset($_SESSION['user_id']);
 
             <a href="media_center.php" class="workflow-card">
                 <h3>3. Follow the review</h3>
-                <p>An administrator reviews it. Approved reports appear in the Media Centre.</p>
+                <p>A partner admin reviews it. Approved reports appear in the Media Centre.</p>
                 <span class="card-arrow" aria-hidden="true">Open &rarr;</span>
             </a>
         </div>

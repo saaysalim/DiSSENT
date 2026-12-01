@@ -87,7 +87,8 @@ require_once __DIR__ . '/../backend/content.php';
         <ul>
             <li><strong>Everyone:</strong> approved reports in the Media Centre, with your name and professional category. Your PDF is never public.</li>
             <li><strong>Other members:</strong> only your contacts (people who accepted your message request, or whose request you accepted) see your name and professional category in Messaging, and the messages you send them. A person you send a message request to sees your name, professional category and first message. Your email address is never shown to other members, and there is no list of members to browse.</li>
-            <li><strong>Administrators:</strong> reports waiting for review and their PDFs, messages held for review and their files, and Contact form messages.</li>
+            <li><strong>Partner admins</strong> (reviewers from partner organisations such as MiCT or ECHO): the reports in their review list (their organisation&rsquo;s journalists and members who are not in an organisation) and their PDFs.</li>
+            <li><strong>The super admin</strong> (runs the site): messages held for review and their files, and Contact form messages. The super admin does not review reports.</li>
             <li><strong>People who run the server</strong> could technically read the database, including message text, which is not stored encrypted.</li>
         </ul>
     </section>
