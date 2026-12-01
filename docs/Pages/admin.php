@@ -6,6 +6,8 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../backend/db.php';
 require_once __DIR__ . '/../backend/content.php';
 require_once __DIR__ . '/../backend/messages.php';
+require_once __DIR__ . '/../backend/mailer.php';
+require_once __DIR__ . '/../backend/admin_tools.php';
 
 // Super admin only (technical role). Reports are reviewed by partner admins on review.php.
 require_role(ADMIN_PAGE_ROLES);
@@ -21,27 +23,51 @@ unset($_SESSION['admin_report_notice']);
 $message_notice = $_SESSION['message_review_notice'] ?? null;
 unset($_SESSION['message_review_notice']);
 
-$activity_log = array();
+// Live status of the services (cached 60 seconds; "Check again" forces a new check).
+$system = admin_system_status(isset($_GET['recheck']));
+$blockchain_state = $system['items']['blockchain'];
+$blockchain_ready = $blockchain_state[1] === 'ok';
+
+// Audit log: filters from the query string, repeated identical rows grouped.
+$audit_filters = admin_audit_filters($_GET);
+$audit_filtered = implode('', $audit_filters) !== '';
+$audit_groups = array();
+$audit_actions = array();
+$audit_organisations = array();
 $activity_failed = false;
 
 try {
-    $activity_log = db_rows(
-        "SELECT
-            aa.action, aa.action_at, aa.reason,
-            r.title AS report_title,
-            u.fullname AS admin_name,
-            o.name AS organisation_name
-         FROM admin_actions aa
-         LEFT JOIN reports r ON aa.report_id = r.id
-         LEFT JOIN users u ON aa.admin_id = u.id
-         LEFT JOIN organisations o ON o.id = aa.organisation_id
-         ORDER BY aa.action_at DESC, aa.id DESC
-         LIMIT 20"
-    );
+    $audit_groups = array_slice(admin_audit_group(admin_audit_rows($audit_filters, 500)), 0, 50);
+    $audit_actions = admin_audit_actions();
+    $audit_organisations = db_rows('SELECT id, name FROM organisations ORDER BY name');
 } catch (Throwable $exception) {
     $activity_failed = true;
     error_log('DiSSENT: admin activity could not be loaded.');
 }
+
+// Summary numbers: reports waiting per organisation and in the shared queue.
+$waiting_by_org = array();
+$waiting_shared = 0;
+$contact_new = 0;
+$summary_failed = false;
+
+try {
+    $waiting_by_org = db_rows(
+        "SELECT o.name, COUNT(r.id) AS waiting
+         FROM organisations o
+         LEFT JOIN reports r ON r.organisation_id = o.id AND r.status IN ('Pending', 'Verified')
+         GROUP BY o.id, o.name
+         ORDER BY o.name"
+    );
+    $waiting_shared = (int) db_rows("SELECT COUNT(*) AS n FROM reports WHERE organisation_id IS NULL AND status IN ('Pending', 'Verified')")[0]['n'];
+    $contact_new = (int) db_rows("SELECT COUNT(*) AS n FROM contact_messages WHERE status = 'new'")[0]['n'];
+} catch (Throwable $exception) {
+    $summary_failed = true;
+    error_log('DiSSENT: admin summary could not be loaded.');
+}
+
+$contact_notice = $_SESSION['contact_admin_notice'] ?? null;
+unset($_SESSION['contact_admin_notice']);
 
 // Published reports without a blockchain record (record_blockchain.php tries again).
 $unrecorded = array();
@@ -55,6 +81,13 @@ try {
 $blockchain_notice = $_SESSION['blockchain_retry_notice'] ?? '';
 $blockchain_notice = is_string($blockchain_notice) ? $blockchain_notice : '';
 unset($_SESSION['blockchain_retry_notice']);
+
+// One message only: if a retry just failed and the status check says the blockchain is not
+// working, the status message below already explains why, so the retry message is not shown.
+$blockchain_retry_ok = strpos($blockchain_notice, 'was recorded on the blockchain') !== false;
+if ($blockchain_notice !== '' && !$blockchain_retry_ok && !$blockchain_ready) {
+    $blockchain_notice = '';
+}
 
 // Messages held by the compliance check, oldest first, and the latest decisions.
 $held_messages = array();
@@ -113,9 +146,11 @@ $contact_failed = false;
 try {
     $contact_total = db_count('contact_messages');
     $contact_messages = db_rows(
-        "SELECT id, full_name, email, subject, message, created_at
-         FROM contact_messages
-         ORDER BY created_at DESC, id DESC
+        "SELECT c.id, c.full_name, c.email, c.subject, c.message, c.created_at, c.status, c.handled_at,
+                u.fullname AS handled_by_name
+         FROM contact_messages c
+         LEFT JOIN users u ON u.id = c.handled_by
+         ORDER BY (c.status = 'new') DESC, c.created_at DESC, c.id DESC
          LIMIT 50"
     );
 } catch (Throwable $exception) {
@@ -135,7 +170,7 @@ try {
     <meta name="description" content="The DiSSENT super admin manages organisations, held messages and the blockchain records.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=7">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=11">
 </head>
 
 <body>
@@ -144,7 +179,7 @@ try {
 
 <main id="main-content" tabindex="-1">
 
-<section class="page-hero" aria-labelledby="adminHeading">
+<section class="page-hero page-hero--compact" aria-labelledby="adminHeading">
     <h1 id="adminHeading">Site Administration</h1>
 
     <p>
@@ -155,17 +190,64 @@ try {
 
 <div class="review-page">
 
+    <!-- Section buttons in the same order as the sections below. -->
     <nav class="review-sections" aria-label="Admin sections">
         <ul>
-            <li><a href="organisations.php">Organisations and partner admins</a></li>
-            <?php if (!empty($unrecorded)): ?>
-                <li><a href="#unrecordedReports">Waiting for the blockchain (<?php echo count($unrecorded); ?>)</a></li>
-            <?php endif; ?>
+            <li><a href="#systemStatus">System status</a></li>
+            <li><a href="#adminSummary">Summary</a></li>
             <li><a href="#messageReviews">Messages waiting for review<?php echo $held_total > 0 ? ' (' . (int) $held_total . ')' : ''; ?></a></li>
-            <li><a href="#adminActivity">Recent activity</a></li>
-            <li><a href="#contactMessages">Contact messages</a></li>
+            <?php if ($unrecorded_failed || !empty($unrecorded) || $blockchain_notice !== ''): ?>
+                <li><a href="#unrecordedReports">Waiting for the blockchain<?php echo !empty($unrecorded) ? ' (' . count($unrecorded) . ')' : ''; ?></a></li>
+            <?php endif; ?>
+            <li><a href="#adminActivity">Audit log</a></li>
+            <li><a href="#contactMessages">Contact messages<?php echo $contact_new > 0 ? ' (' . (int) $contact_new . ' new)' : ''; ?></a></li>
         </ul>
     </nav>
+
+    <section class="admin-status" id="systemStatus" aria-labelledby="systemStatusHeading">
+        <div class="admin-status__head">
+            <h2 id="systemStatusHeading">System status</h2>
+            <p>
+                Checked <?php echo e(admin_time((int) $system['checked_at'])); ?> &middot;
+                <a href="admin.php?recheck=1#systemStatus">Check again</a>
+            </p>
+        </div>
+        <?php if (isset($_GET['recheck'])): ?>
+            <p class="admin-status__done" role="status">&#10003; Checked just now: all five services were checked again.</p>
+        <?php endif; ?>
+        <ul class="admin-status__list">
+            <?php
+            $state_words = array('ok' => 'Working', 'warn' => 'Partly working', 'down' => 'Not working', 'off' => 'Switched off');
+            foreach ($system['items'] as $key => $item): ?>
+                <li class="admin-status__item admin-status__item--<?php echo e($item[1]); ?>">
+                    <span class="admin-status__name"><?php echo e($item[0]); ?></span>
+                    <span class="admin-status__state"><?php echo e($state_words[$item[1]] ?? ''); ?></span>
+                    <span class="admin-status__text"><?php echo e($item[2]); ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+
+    <section class="admin-summary" id="adminSummary" aria-labelledby="adminSummaryHeading">
+        <div class="admin-status__head">
+            <h2 id="adminSummaryHeading">Summary</h2>
+            <p><a href="organisations.php">Organisations and partner admins &rarr;</a></p>
+        </div>
+        <?php if ($summary_failed): ?>
+            <p class="review-muted">The numbers could not be loaded.</p>
+        <?php else: ?>
+            <ul class="admin-summary__list">
+                <?php foreach ($waiting_by_org as $org_row): ?>
+                    <li><strong><?php echo (int) $org_row['waiting']; ?></strong> <span>reports waiting for <?php echo e($org_row['name']); ?></span></li>
+                <?php endforeach; ?>
+                <li><strong><?php echo (int) $waiting_shared; ?></strong> <span>reports waiting in the shared queue</span></li>
+                <li><a href="#messageReviews"><strong><?php echo (int) $held_total; ?></strong> <span>held messages</span></a></li>
+                <li><a href="#unrecordedReports"><strong><?php echo count($unrecorded); ?></strong> <span>reports waiting for the blockchain</span></a></li>
+                <li><a href="#contactMessages"><strong><?php echo (int) $contact_new; ?></strong> <span>new contact messages</span></a></li>
+            </ul>
+            <p class="review-muted">Reports are reviewed by the partner admins of each organisation; the shared queue is for members who are not in an organisation.</p>
+        <?php endif; ?>
+    </section>
 
     <?php if ($notice !== ''): ?>
         <div class="notice notice--success" role="status">
@@ -223,7 +305,7 @@ try {
                     <p>
                         <strong>From:</strong> <?php echo e($held['sender_name']); ?><br>
                         <strong>To:</strong> <?php echo e($held['receiver_name']); ?><br>
-                        <strong>Sent:</strong> <?php echo e(date('d M Y, H:i', strtotime((string) $held['sent_at']))); ?> UTC
+                        <strong>Sent:</strong> <?php echo e(admin_time($held['sent_at'])); ?>
                     </p>
 
                     <p><strong>Why it was held:</strong></p>
@@ -319,7 +401,7 @@ try {
                         Message #<?php echo (int) $decision_row['message_id']; ?>:
                         <strong><?php echo e(ucfirst($decision_row['decision'])); ?></strong>
                         by <?php echo e($decision_row['admin_name'] ?? 'the system'); ?>
-                        on <?php echo e($decision_row['created_at']); ?> UTC.
+                        on <?php echo e(admin_time($decision_row['created_at'])); ?>.
                         <?php if (messages_reasons($decision_row['reasons']) !== array()): ?>
                             Held because: <?php echo e(implode('; ', messages_reasons($decision_row['reasons']))); ?>.
                         <?php endif; ?>
@@ -337,7 +419,7 @@ try {
             <h2 id="unrecordedHeading">Waiting to be recorded on the blockchain</h2>
 
             <?php if ($blockchain_notice !== ''): ?>
-                <div class="notice <?php echo strpos($blockchain_notice, 'was recorded on the blockchain') !== false ? 'notice--success' : 'notice--error'; ?>" role="status">
+                <div class="notice <?php echo $blockchain_retry_ok ? 'notice--success' : 'notice--error'; ?>" role="status">
                     <?php echo e($blockchain_notice); ?>
                 </div>
             <?php endif; ?>
@@ -352,15 +434,22 @@ try {
                     (for example because it was offline). "Record on blockchain now" tries again.
                     A report is only shown as recorded when the service returns a block hash.
                 </p>
+                <?php if (!$blockchain_ready): ?>
+                    <p class="notice notice--error" id="blockchainOffline">
+                        "Record on blockchain now" is switched off because the blockchain service is not working:
+                        <?php echo e($blockchain_state[2]); ?>
+                        Start it (see README), then <a href="admin.php?recheck=1#unrecordedReports">check again</a>.
+                    </p>
+                <?php endif; ?>
                 <ul class="review-blockchain__list">
                     <?php foreach ($unrecorded as $item): ?>
                         <li class="review-card">
                             <h3><?php echo e($item['title'] ?? 'Untitled report'); ?></h3>
-                            <p>Report ID <?php echo (int) $item['id']; ?> · submitted <?php echo e(date('d/m/Y', strtotime((string) $item['created_at']))); ?></p>
+                            <p>Report ID <?php echo (int) $item['id']; ?> · submitted <?php echo e(admin_time($item['created_at'])); ?></p>
                             <form action="record_blockchain.php" method="POST">
                                 <?php echo csrf_field(); ?>
                                 <input type="hidden" name="report_id" value="<?php echo (int) $item['id']; ?>">
-                                <button type="submit" class="btn-primary">Record on blockchain now</button>
+                                <button type="submit" class="btn-primary"<?php echo $blockchain_ready ? '' : ' disabled aria-describedby="blockchainOffline"'; ?>>Record on blockchain now</button>
                             </form>
                         </li>
                     <?php endforeach; ?>
@@ -369,36 +458,81 @@ try {
         </section>
     <?php endif; ?>
 
-    <h2 id="adminActivity">Report decisions and blockchain activity (audit log)</h2>
+    <section class="admin-audit" id="adminActivity" aria-labelledby="adminActivityHeading">
+        <h2 id="adminActivityHeading">Audit log</h2>
+        <p class="review-muted">Report decisions, blockchain attempts and the super admin&rsquo;s actions (organisations, partner admins, contact messages): who, what and when. Repeated identical entries in a row are grouped.</p>
 
-    <?php if ($activity_failed): ?>
+        <form method="GET" action="admin.php#adminActivity" class="admin-filters" aria-label="Filter the audit log">
+            <div>
+                <label for="auditOrg">Organisation</label>
+                <select id="auditOrg" name="org">
+                    <option value="">All</option>
+                    <?php foreach ($audit_organisations as $org_row): ?>
+                        <option value="<?php echo (int) $org_row['id']; ?>"<?php echo $audit_filters['org'] === (string) $org_row['id'] ? ' selected' : ''; ?>><?php echo e($org_row['name']); ?></option>
+                    <?php endforeach; ?>
+                    <option value="shared"<?php echo $audit_filters['org'] === 'shared' ? ' selected' : ''; ?>>Shared queue</option>
+                    <option value="site"<?php echo $audit_filters['org'] === 'site' ? ' selected' : ''; ?>>No organisation (site)</option>
+                </select>
+            </div>
+            <div>
+                <label for="auditAction">Action</label>
+                <select id="auditAction" name="action">
+                    <option value="">All</option>
+                    <?php foreach ($audit_actions as $action_name): ?>
+                        <option value="<?php echo e($action_name); ?>"<?php echo $audit_filters['action'] === $action_name ? ' selected' : ''; ?>><?php echo e($action_name); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="auditFrom">From (UTC)</label>
+                <input type="date" id="auditFrom" name="from" value="<?php echo e($audit_filters['from']); ?>">
+            </div>
+            <div>
+                <label for="auditTo">To (UTC)</label>
+                <input type="date" id="auditTo" name="to" value="<?php echo e($audit_filters['to']); ?>">
+            </div>
+            <div class="admin-filters__buttons">
+                <button type="submit" class="review-button review-document">Filter</button>
+                <?php if ($audit_filtered): ?>
+                    <a href="admin.php#adminActivity" class="review-button review-document">Clear</a>
+                <?php endif; ?>
+                <a href="admin_audit_export.php?<?php echo e(http_build_query($audit_filters)); ?>" class="review-button review-document">Export CSV</a>
+            </div>
+        </form>
 
-        <p role="status">
-            Admin activity is temporarily unavailable.
-        </p>
-
-    <?php elseif (empty($activity_log)): ?>
-
-        <p>No admin decisions have been logged yet.</p>
-
-    <?php else: ?>
-
-        <ul class="review-activity">
-            <?php foreach ($activity_log as $log): ?>
-                <li>
-                    <?php echo e($log['admin_name'] ?? 'Unavailable account'); ?><?php echo !empty($log['organisation_name']) ? ' (' . e($log['organisation_name']) . ')' : ''; ?>
-                    marked
-                    “<?php echo e($log['report_title'] ?? 'Unavailable report'); ?>”
-                    as <strong><?php echo e($log['action']); ?></strong>
-                    on <?php echo e($log['action_at']); ?><?php echo !empty($log['reason']) ? '. Reason: ' . e($log['reason']) : '.'; ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-
-    <?php endif; ?>
+        <?php if ($activity_failed): ?>
+            <p role="status">The audit log is temporarily unavailable.</p>
+        <?php elseif (empty($audit_groups)): ?>
+            <p><?php echo $audit_filtered ? 'Nothing matches these filters.' : 'Nothing has been logged yet.'; ?></p>
+        <?php else: ?>
+            <ul class="review-activity admin-audit__list">
+                <?php foreach ($audit_groups as $group): $log = $group['row']; ?>
+                    <li>
+                        <span class="admin-audit__time"><?php echo e(admin_time($log['action_at'])); ?></span>
+                        <span>
+                            <strong><?php echo e($log['action']); ?></strong>
+                            <?php if ($group['count'] > 1): ?>
+                                &ndash; <?php echo (int) $group['count']; ?> times in a row, last at <?php echo e(admin_time($log['action_at'])); ?> (first at <?php echo e(admin_time($group['first_at'])); ?>)
+                            <?php endif; ?>
+                            &middot; <?php echo e(admin_audit_subject($log)); ?>
+                            &middot; by <?php echo e($log['admin_name'] ?? 'a deleted account'); ?><?php echo !empty($log['organisation_name']) ? ' (' . e($log['organisation_name']) . ')' : ''; ?>
+                            <?php if (!empty($log['reason'])): ?>
+                                &middot; Reason: <?php echo e($log['reason']); ?>
+                            <?php endif; ?>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <p class="review-muted">Showing the latest <?php echo count($audit_groups); ?> entries. Export CSV for everything.</p>
+        <?php endif; ?>
+    </section>
 
     <section class="review-contact" id="contactMessages" aria-labelledby="contactMessagesHeading">
         <h2 id="contactMessagesHeading">Contact messages</h2>
+
+        <?php if (is_array($contact_notice) && count($contact_notice) === 2): ?>
+            <div class="notice notice--<?php echo $contact_notice[0] === 'success' ? 'success' : 'error'; ?>" role="<?php echo $contact_notice[0] === 'success' ? 'status' : 'alert'; ?>"><?php echo e($contact_notice[1]); ?></div>
+        <?php endif; ?>
 
         <?php if ($contact_failed): ?>
             <div class="notice notice--error" role="alert">
@@ -408,7 +542,7 @@ try {
             <p class="review-muted">No messages have been sent through the Contact page yet.</p>
         <?php else: ?>
             <p class="review-muted">
-                <?php echo (int) $contact_total; ?> message<?php echo $contact_total === 1 ? '' : 's'; ?>, newest first.
+                <?php echo (int) $contact_total; ?> message<?php echo $contact_total === 1 ? '' : 's'; ?> (<?php echo (int) $contact_new; ?> new). New ones first, then newest first.
                 <?php if ($contact_total > count($contact_messages)): ?>
                     Showing the latest <?php echo count($contact_messages); ?>.
                 <?php endif; ?>
@@ -421,13 +555,18 @@ try {
                             ? (string) $contact['subject']
                             : '(No subject)';
                         $contact_time = strtotime((string) $contact['created_at']);
+                        $contact_is_new = $contact['status'] === 'new';
+                        $contact_id = (int) $contact['id'];
                     ?>
-                    <details class="review-contact-item">
+                    <details class="review-contact-item<?php echo $contact_is_new ? ' review-contact-item--new' : ''; ?>" id="contact-<?php echo $contact_id; ?>">
                         <summary>
-                            <span class="review-contact-subject"><?php echo e($contact_subject); ?></span>
+                            <span class="review-contact-subject">
+                                <span class="contact-status contact-status--<?php echo $contact_is_new ? 'new' : 'handled'; ?>"><?php echo $contact_is_new ? 'New' : 'Handled'; ?></span>
+                                <?php echo e($contact_subject); ?>
+                            </span>
                             <span class="review-contact-meta">
                                 <?php echo e($contact['full_name']); ?>
-                                · <time datetime="<?php echo e(date('c', $contact_time ?: time())); ?>"><?php echo e($contact_time ? date('d M Y, H:i', $contact_time) : ''); ?></time>
+                                · <time datetime="<?php echo e(gmdate('c', $contact_time ?: time())); ?>"><?php echo e(admin_time($contact['created_at'])); ?></time>
                             </span>
                         </summary>
 
@@ -438,6 +577,29 @@ try {
                                 (<a href="mailto:<?php echo e(rawurlencode((string) $contact['email'])); ?>"><?php echo e($contact['email']); ?></a>)
                             </p>
                             <p class="review-contact-text"><?php echo nl2br(e($contact['message'])); ?></p>
+                            <?php if (!$contact_is_new): ?>
+                                <p class="review-muted">Handled <?php echo e(admin_time($contact['handled_at'])); ?><?php echo $contact['handled_by_name'] ? ' by ' . e($contact['handled_by_name']) : ''; ?>.</p>
+                            <?php endif; ?>
+
+                            <div class="review-buttons contact-actions">
+                                <form method="POST" action="admin_contact.php">
+                                    <?php echo csrf_field(); ?>
+                                    <input type="hidden" name="contact_id" value="<?php echo $contact_id; ?>">
+                                    <input type="hidden" name="action" value="<?php echo $contact_is_new ? 'handled' : 'new'; ?>">
+                                    <button type="submit" class="review-button <?php echo $contact_is_new ? 'review-approve' : 'review-document'; ?>"><?php echo $contact_is_new ? 'Mark as handled' : 'Mark as new'; ?></button>
+                                </form>
+                                <!-- Two steps, no JavaScript: open "Delete…", then confirm. -->
+                                <details class="contact-delete">
+                                    <summary class="review-button review-reject">Delete&hellip;</summary>
+                                    <form method="POST" action="admin_contact.php" class="contact-delete__confirm">
+                                        <?php echo csrf_field(); ?>
+                                        <input type="hidden" name="contact_id" value="<?php echo $contact_id; ?>">
+                                        <input type="hidden" name="action" value="delete">
+                                        <p>Delete this message permanently? This cannot be undone.</p>
+                                        <button type="submit" class="review-button review-reject">Yes, delete message</button>
+                                    </form>
+                                </details>
+                            </div>
                         </div>
                     </details>
                 <?php endforeach; ?>

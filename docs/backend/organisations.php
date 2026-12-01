@@ -45,7 +45,10 @@ function organisations_overview()
     return $organisations;
 }
 
-// Returns array(ok, message).
+/*
+ * The functions below return array(ok, message, audit). audit (only when something
+ * changed) says what to write to the audit log: organisation_id, target_type, target_id, details.
+ */
 function organisation_create($name)
 {
     $name = trim(preg_replace('/\s+/u', ' ', (string) $name));
@@ -63,8 +66,11 @@ function organisation_create($name)
         return array(false, 'An organisation with this name already exists.');
     }
 
+    global $conn;
     mysqli_stmt_close(organisations_query('INSERT INTO organisations (slug, name) VALUES (?, ?)', 'ss', array($slug, $name)));
-    return array(true, 'Organisation "' . $name . '" was added.');
+    $id = (int) mysqli_insert_id($conn);
+    return array(true, 'Organisation "' . $name . '" was added.',
+        array('organisation_id' => $id, 'target_type' => 'organisation', 'target_id' => $id, 'details' => $name));
 }
 
 /*
@@ -105,7 +111,8 @@ function partner_admin_add($organisation_id, $fullname, $email)
             'ii',
             array((int) $organisation_id, (int) $existing['id'])
         ));
-        return array(true, $email . ' is now a partner admin of ' . $organisation[0] . '. Their password stays the same.');
+        return array(true, $email . ' is now a partner admin of ' . $organisation[0] . '. Their password stays the same.',
+            array('organisation_id' => (int) $organisation_id, 'target_type' => 'user', 'target_id' => (int) $existing['id'], 'details' => $email . ', existing member'));
     }
 
     if ($fullname === '' || mb_strlen($fullname, 'UTF-8') > 255 || preg_match('//u', $fullname) !== 1) {
@@ -115,23 +122,30 @@ function partner_admin_add($organisation_id, $fullname, $email)
     // Random password nobody knows; the email link sets the real one.
     $hash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
     $category = 'Media Organisation';
+    global $conn;
     mysqli_stmt_close(organisations_query(
         "INSERT INTO users (fullname, email, password, role, organisation, organisation_id, consent_at)
          VALUES (?, ?, ?, 'partner_admin', ?, ?, CURRENT_TIMESTAMP)",
         'ssssi',
         array($fullname, $email, $hash, $category, (int) $organisation_id)
     ));
+    $new_id = (int) mysqli_insert_id($conn);
 
     $sent = send_password_reset_email($email, app_page_url('reset_password.php?token=' . create_password_reset($email)));
 
     return array(true, 'Partner admin ' . $email . ' was added to ' . $organisation[0] . '. '
         . ($sent ? 'They were sent an email to choose a password (the link works for 60 minutes).'
-                 : 'The email could not be sent; they can use "Forgot password" on the login page.'));
+                 : 'The email could not be sent; they can use "Forgot password" on the login page.'),
+        array('organisation_id' => (int) $organisation_id, 'target_type' => 'user', 'target_id' => $new_id, 'details' => $email . ', new account'));
 }
 
 // Back to an ordinary member. Returns array(ok, message).
 function partner_admin_remove($user_id)
 {
+    $stmt = organisations_query("SELECT email, organisation_id FROM users WHERE id = ? AND role = 'partner_admin'", 'i', array((int) $user_id));
+    $before = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+
     $stmt = organisations_query(
         "UPDATE users SET role = 'user', organisation_id = NULL WHERE id = ? AND role = 'partner_admin'",
         'i',
@@ -140,7 +154,8 @@ function partner_admin_remove($user_id)
     $changed = mysqli_stmt_affected_rows($stmt);
     mysqli_stmt_close($stmt);
 
-    return $changed === 1
-        ? array(true, 'The partner admin is now an ordinary member.')
+    return $changed === 1 && $before
+        ? array(true, 'The partner admin is now an ordinary member.',
+            array('organisation_id' => (int) $before['organisation_id'], 'target_type' => 'user', 'target_id' => (int) $user_id, 'details' => $before['email']))
         : array(false, 'This account is not a partner admin.');
 }

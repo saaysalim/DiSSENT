@@ -12,6 +12,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../backend/db.php';
 require_once __DIR__ . '/../backend/content.php';
 require_once __DIR__ . '/../backend/report_review.php';
+require_once __DIR__ . '/../backend/admin_tools.php';
 
 $account = require_role(REVIEWER_ROLES);
 $organisation_id = (int) $account['organisation_id'];
@@ -113,7 +114,7 @@ $status_labels = array(
     <meta name="description" content="Partner administrators review reports before they are published on DiSSENT.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=7">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=11">
 </head>
 
 <body>
@@ -122,7 +123,7 @@ $status_labels = array(
 
 <main id="main-content" tabindex="-1">
 
-<section class="page-hero" aria-labelledby="reviewHeading">
+<section class="page-hero page-hero--compact" aria-labelledby="reviewHeading">
     <h1 id="reviewHeading">Report Review<?php echo $organisation_name !== '' ? ' &ndash; ' . e($organisation_name) : ''; ?></h1>
 
     <p>
@@ -181,7 +182,7 @@ $status_labels = array(
                     <strong>Status:</strong> <?php echo e($status_labels[$r['status']] ?? 'Unknown status'); ?><br>
                     <strong>Review list:</strong> <?php echo e($queue); ?><br>
                     <strong>Submitted by:</strong> <?php echo e($r['fullname'] ?? 'Unavailable account'); ?><br>
-                    <strong>Submitted:</strong> <?php echo e($r['created_at']); ?>
+                    <strong>Submitted:</strong> <?php echo e(admin_time($r['created_at'])); ?>
                 </p>
 
                 <details <?php echo $submitted_id === $id || ($reviewable && $id === (int) ($reports[0]['id'] ?? 0)) ? 'open' : ''; ?>>
@@ -255,7 +256,7 @@ $status_labels = array(
                     <li>
                         <?php echo e($d['reviewer'] ?? 'Unavailable account'); ?><?php echo $d['reviewer_organisation'] ? ' (' . e($d['reviewer_organisation']) . ')' : ''; ?>
                         <?php echo $d['action'] === 'Approved' ? 'published' : 'rejected'; ?>
-                        &ldquo;<?php echo e($d['title']); ?>&rdquo; on <?php echo e($d['action_at']); ?><?php echo $d['reason'] ? ': ' . e($d['reason']) : '.'; ?>
+                        &ldquo;<?php echo e($d['title']); ?>&rdquo; on <?php echo e(admin_time($d['action_at'])); ?><?php echo $d['reason'] ? ': ' . e($d['reason']) : '.'; ?>
                     </li>
                 <?php endforeach; ?>
             </ul>

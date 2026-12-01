@@ -11,8 +11,9 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../backend/db.php';
 require_once __DIR__ . '/../backend/content.php';
 require_once __DIR__ . '/../backend/organisations.php';
+require_once __DIR__ . '/../backend/admin_tools.php';
 
-require_role(ADMIN_PAGE_ROLES);
+$account = require_role(ADMIN_PAGE_ROLES);
 
 $result = $_SESSION['organisations_notice'] ?? null;
 unset($_SESSION['organisations_notice']);
@@ -44,7 +45,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 
     if ($result[0]) {
-        $_SESSION['organisations_notice'] = $result;
+        // Audit log: who did what and when (only when something changed).
+        $audit_actions = array('add_organisation' => 'Organisation added', 'add_admin' => 'Partner admin added', 'remove_admin' => 'Partner admin removed');
+        if (isset($result[2], $audit_actions[$action])) {
+            try {
+                admin_audit($account['id'], $audit_actions[$action], $result[2]);
+            } catch (Throwable $error) {
+                error_log('DiSSENT: audit log write failed for ' . $action);
+            }
+        }
+        $_SESSION['organisations_notice'] = array($result[0], $result[1]);
         header('Location: organisations.php', true, 303);
         exit();
     }
@@ -70,7 +80,7 @@ try {
     <meta name="description" content="The DiSSENT super admin manages partner organisations and their partner admins.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=7">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=11">
 </head>
 
 <body>
@@ -79,7 +89,7 @@ try {
 
 <main id="main-content" tabindex="-1">
 
-<section class="page-hero" aria-labelledby="organisationsHeading">
+<section class="page-hero page-hero--compact" aria-labelledby="organisationsHeading">
     <h1 id="organisationsHeading">Organisations and partner admins</h1>
     <p>Partner admins review the reports of their organisation&rsquo;s journalists and the shared queue, and invite journalists.</p>
 </section>

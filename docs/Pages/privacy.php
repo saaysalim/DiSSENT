@@ -107,7 +107,8 @@ require_once __DIR__ . '/../backend/content.php';
         <p>
             Your data is kept until you delete your account. Failed-login records are deleted after
             one day, message request records (used for the limits) after 8 days, and password-reset
-            links work for 60 minutes after they are sent, then stop working.
+            links work for 60 minutes after they are sent, then stop working. The super admin can delete
+            a Contact form message earlier, for example once it has been answered.
         </p>
         <p>
             When you delete your account (Settings, then "Delete my account"), we remove your login,
