@@ -498,8 +498,10 @@ if ($chain_intact === true) {
         <?php else: ?>
 
             <p>
-                This history comes from the website’s local records.
-                Choose “View Record” to request the current service record.
+                These published reports have a digital fingerprint (a hash) recorded on the
+                blockchain, a shared record that cannot be changed later without it showing.
+                Choose “View Record” to see the record the blockchain service holds for a report.
+                The date and hash in this table are the website’s own copy.
             </p>
 
             <div class="table-scroll" role="region" aria-label="Recent report verification records" tabindex="0">
@@ -594,19 +596,17 @@ if ($chain_intact === true) {
 
     </section>
 
-    <section class="verification-history" aria-labelledby="unrecordedHeading">
+    <?php if (!$unrecorded_error && !empty($unrecorded)): ?>
+        <!-- Shown only while published reports are waiting for a blockchain record. -->
+        <section class="verification-history" aria-labelledby="unrecordedHeading">
 
-        <h2 id="unrecordedHeading">Published, not yet on the blockchain</h2>
+            <h2 id="unrecordedHeading">Waiting to be recorded on the blockchain</h2>
 
-        <?php if ($unrecorded_error): ?>
-            <p role="status">This list is temporarily unavailable. Please try again later.</p>
-        <?php elseif (empty($unrecorded)): ?>
-            <p>Every published report has a blockchain record.</p>
-        <?php else: ?>
             <p>
-                These reports were approved and published, but no blockchain record was saved for
-                them, for example because the verification service was offline at the time.
-                Their text can still be read in the Media Centre.
+                These reports are published and can be read in the Media Centre, but they are
+                <strong>not on the blockchain yet</strong>. The blockchain service could not record
+                them when they were approved, for example because it was offline. An administrator
+                can try again; until then, they cannot be checked here.
             </p>
             <ul class="unrecorded-list">
                 <?php foreach ($unrecorded as $item): ?>
@@ -616,9 +616,9 @@ if ($chain_intact === true) {
                     </li>
                 <?php endforeach; ?>
             </ul>
-        <?php endif; ?>
 
-    </section>
+        </section>
+    <?php endif; ?>
 
 </main>
 

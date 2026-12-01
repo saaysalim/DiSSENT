@@ -589,3 +589,22 @@
 .ai-agreement {
     font-weight: 600;
 }
+
+/* Published reports waiting to be recorded on the blockchain. */
+.review-page .review-blockchain__list {
+    display: grid;
+    gap: 16px;
+    margin: 16px 0 32px;
+    padding: 0;
+    list-style: none;
+}
+
+.review-page .review-blockchain__list form {
+    margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+    .review-page .review-blockchain__list .btn-primary {
+        width: 100%;
+    }
+}

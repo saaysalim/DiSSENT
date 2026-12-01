@@ -163,18 +163,18 @@ function platform_content()
                 'link' => 'messaging.php'
             ),
             array(
-                'title' => 'Blockchain Integrity',
-                'text' => 'Record report fingerprints and check integrity separately from editorial approval.',
-                'link' => 'verification.php'
-            ),
-            array(
-                'title' => 'Report Management',
-                'text' => 'Submit reports and follow editorial review decisions.',
+                'title' => 'Report Submission',
+                'text' => 'Submit a report with an optional PDF for review before it is published.',
                 'link' => 'reports.php'
             ),
             array(
-                'title' => 'Media Collaboration',
-                'text' => 'Explore approved reports and coordinate cross-border work.',
+                'title' => 'Report Management',
+                'text' => 'Follow each report through review: pending, published or rejected with the reason.',
+                'link' => 'reports.php#myReportsHeading'
+            ),
+            array(
+                'title' => 'Media Centre Collaboration',
+                'text' => 'Explore approved reports and coordinate cross-border work with media partners.',
                 'link' => 'media_center.php'
             )
         ),
@@ -1428,11 +1428,11 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'What does "recorded on the blockchain" mean?',
-                    'a' => 'When an administrator approves a report, DiSSENT sends a digital fingerprint (a hash) of the report text to the verification service, which stores it on a Hyperledger Fabric blockchain. If anyone later changes the text, its fingerprint no longer matches. This shows the text has not changed since it was recorded. It does not prove that what the report says is true; that is what editorial review is for.',
+                    'a' => 'When an administrator approves a report, DiSSENT sends a digital fingerprint (a hash) of the report text to the verification service, which stores it on a Hyperledger Fabric blockchain. This happens right after the report is published. If the text were changed later, its fingerprint would no longer match the recorded one, so a matching fingerprint shows the text has not changed since it was recorded. If the service is offline at that moment, the report is still published and the Verification page lists it under "Waiting to be recorded on the blockchain" until it is recorded. It does not prove that what the report says is true; that is what editorial review is for.',
                 ),
                 array(
                     'q' => 'What do the recording statuses mean?',
-                    'a' => 'Administrators see a "Blockchain recording status" for each report. "Reported recorded" means the verification service confirmed it saved the record. "Unconfirmed" means the service did not answer in time, so the record may or may not have been saved. "Unknown" means nothing has been recorded, for example because the report is still pending or was rejected.',
+                    'a' => 'Administrators see a "Blockchain recording status" for each report. "Reported recorded" means the verification service confirmed it saved the record. "Unconfirmed" means the service did not answer in time, so the record may or may not have been saved. "Unknown" means nothing has been recorded, for example because the report is still pending or was rejected. For a published report without a record, an administrator can press "Record on blockchain now" on the Admin page to try again; it is only shown as recorded when the service confirms it.',
                 ),
                 array(
                     'q' => 'What is chain integrity?',

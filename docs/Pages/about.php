@@ -115,6 +115,7 @@ $is_logged_in = isset($_SESSION['user_id']);
                 $allowed_feature_pages = array(
                     'messaging.php',
                     'reports.php',
+                    'reports.php#myReportsHeading',
                     'verification.php',
                     'media_center.php',
                     'dashboard.php',
@@ -209,9 +210,9 @@ $is_logged_in = isset($_SESSION['user_id']);
 
         <figure class="about-diagram">
             <div class="about-diagram__picture">
-                <svg class="about-diagram__svg" viewBox="0 0 320 332" width="320" height="332" role="img" aria-labelledby="reviewDiagram-title reviewDiagram-desc" font-family="Arial, Helvetica, sans-serif">
+                <svg class="about-diagram__svg" viewBox="0 0 320 420" width="320" height="420" role="img" aria-labelledby="reviewDiagram-title reviewDiagram-desc" font-family="Arial, Helvetica, sans-serif">
                     <title id="reviewDiagram-title">How a report is reviewed</title>
-                    <desc id="reviewDiagram-desc">A member submits a report, which is pending. An administrator reads it and approves or rejects it. Approved reports are published and their fingerprint is recorded on Hyperledger Fabric. Rejected reports are not published and the reason is shown to the member.</desc>
+                    <desc id="reviewDiagram-desc">A member submits a report, which is pending. An administrator reads it and approves or rejects it. Approved reports are published in the Media Centre. After that, their fingerprint is recorded on the Hyperledger Fabric blockchain. Rejected reports are not published and the reason is shown to the member.</desc>
                     <defs><marker id="reviewDiagram-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#526c96"/></marker></defs>
                     <rect x="24" y="10" width="272" height="54" rx="10" fill="#10244d" stroke="#10244d" stroke-width="2"/>
                     <text x="160" y="34" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">A member submits a report</text>
@@ -224,11 +225,15 @@ $is_logged_in = isset($_SESSION['user_id']);
                     <rect x="28" y="178" width="72" height="24" rx="12" fill="#1f6f43"/><text x="64" y="194" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Approve</text>
                     <line x1="160" y1="148" x2="231" y2="232" stroke="#526c96" stroke-width="2" marker-end="url(#reviewDiagram-arrow)"/>
                     <rect x="220" y="178" width="72" height="24" rx="12" fill="#a12622"/><text x="256" y="194" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Reject</text>
-                    <rect x="24" y="234" width="130" height="88" rx="10" fill="#edf8f1" stroke="#2f8f5b" stroke-width="2"/>
+                    <rect x="24" y="234" width="130" height="54" rx="10" fill="#edf8f1" stroke="#2f8f5b" stroke-width="2"/>
                     <text x="89" y="258" text-anchor="middle" fill="#1d3b2b" font-size="13" font-weight="700">Published in the</text>
-                    <text x="89" y="275" text-anchor="middle" fill="#1d3b2b" font-size="13">Media Centre;</text>
-                    <text x="89" y="292" text-anchor="middle" fill="#1d3b2b" font-size="13">fingerprint on</text>
-                    <text x="89" y="309" text-anchor="middle" fill="#1d3b2b" font-size="13">the blockchain</text>
+                    <text x="89" y="275" text-anchor="middle" fill="#1d3b2b" font-size="13">Media Centre</text>
+                    <line x1="89" y1="288" x2="89" y2="316" stroke="#526c96" stroke-width="2" marker-end="url(#reviewDiagram-arrow)"/>
+                    <rect x="24" y="318" width="130" height="92" rx="10" fill="#eef3fb" stroke="#10244d" stroke-width="2"/>
+                    <text x="89" y="342" text-anchor="middle" fill="#10244d" font-size="13" font-weight="700">Blockchain:</text>
+                    <text x="89" y="359" text-anchor="middle" fill="#10244d" font-size="13">fingerprint (hash)</text>
+                    <text x="89" y="376" text-anchor="middle" fill="#10244d" font-size="13">recorded on</text>
+                    <text x="89" y="393" text-anchor="middle" fill="#10244d" font-size="13">Hyperledger Fabric</text>
                     <rect x="166" y="234" width="130" height="71" rx="10" fill="#fff3f3" stroke="#a12622" stroke-width="2"/>
                     <text x="231" y="258" text-anchor="middle" fill="#5c1a1f" font-size="13" font-weight="700">Not published;</text>
                     <text x="231" y="275" text-anchor="middle" fill="#5c1a1f" font-size="13">the member sees</text>
@@ -240,10 +245,11 @@ $is_logged_in = isset($_SESSION['user_id']);
                 <ol>
                     <li>A member submits a report. Its status is &ldquo;Pending&rdquo;.</li>
                     <li>An administrator reads it on the Admin page.</li>
-                    <li>Approve: the report is published in the Media Centre and its fingerprint (hash) is recorded on the blockchain.</li>
+                    <li>Approve: the report is published in the Media Centre.</li>
+                    <li>Blockchain: right after publication, the website asks the blockchain service to record the report&rsquo;s fingerprint (hash) on Hyperledger Fabric. If the service is offline, the report stays published and waits; an administrator can try again, and the Verification page lists it as waiting.</li>
                     <li>Reject: the report is not published, and the member sees the reason.</li>
                 </ol>
-                <p>Every decision is saved in an activity log. Approval is an editorial decision; the fingerprint only shows the text has not changed since.</p>
+                <p>Every decision is saved in an activity log. Approval is an editorial decision; the fingerprint is a record of the text at the time it was recorded, not proof that the report is true.</p>
                 <div class="review-criteria">
                     <h4>What administrators check</h4>
                     <ul>
@@ -305,13 +311,14 @@ $is_logged_in = isset($_SESSION['user_id']);
             When a report is approved, DiSSENT records its fingerprint (a hash)
             on a Hyperledger Fabric blockchain. A blockchain is a shared record
             that several computers keep together, so one person cannot quietly
-            change or delete an entry. If anyone later edits the report, its
-            fingerprint no longer matches, and the Verification page shows it.
+            change or delete an entry. The Verification page shows the
+            fingerprint the blockchain holds for each recorded report, so it
+            can be compared with the report later.
         </p>
 
         <p>
-            This proves the text has not changed since it was recorded. It does
-            not prove that the report is true: that is what editorial review is
+            A matching fingerprint shows the text has not changed since it was
+            recorded. It does not prove that the report is true: that is what editorial review is
             for. Blockchain records cannot be deleted, so only a fingerprint is
             stored there, never the report itself or personal details.
         </p>

@@ -412,6 +412,19 @@ try {
     error_log('DiSSENT: admin activity could not be loaded.');
 }
 
+// Published reports without a blockchain record (record_blockchain.php tries again).
+$unrecorded = array();
+$unrecorded_failed = false;
+try {
+    $unrecorded = get_unrecorded_publications(50);
+} catch (Throwable $exception) {
+    $unrecorded_failed = true;
+    error_log('DiSSENT: unrecorded publications could not be loaded.');
+}
+$blockchain_notice = $_SESSION['blockchain_retry_notice'] ?? '';
+$blockchain_notice = is_string($blockchain_notice) ? $blockchain_notice : '';
+unset($_SESSION['blockchain_retry_notice']);
+
 // Messages held by the compliance check, oldest first, and the latest decisions.
 $held_messages = array();
 $held_total = 0;
@@ -497,7 +510,7 @@ $status_labels = array(
     <meta name="description" content="Administrators review reports and held messages on DiSSENT.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=3">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=5">
 </head>
 
 <body>
@@ -520,6 +533,9 @@ $status_labels = array(
     <nav class="review-sections" aria-label="Admin sections">
         <ul>
             <li><a href="#submittedReports">Submitted reports</a></li>
+            <?php if (!empty($unrecorded)): ?>
+                <li><a href="#unrecordedReports">Waiting for the blockchain (<?php echo count($unrecorded); ?>)</a></li>
+            <?php endif; ?>
             <li><a href="#messageReviews">Messages waiting for review<?php echo $held_total > 0 ? ' (' . (int) $held_total . ')' : ''; ?></a></li>
             <li><a href="#adminActivity">Recent activity</a></li>
             <li><a href="#contactMessages">Contact messages</a></li>
@@ -949,6 +965,43 @@ $status_labels = array(
             </ul>
         <?php endif; ?>
     </section>
+
+    <?php if ($unrecorded_failed || !empty($unrecorded) || $blockchain_notice !== ''): ?>
+        <section class="review-blockchain" id="unrecordedReports" aria-labelledby="unrecordedHeading">
+            <h2 id="unrecordedHeading">Waiting to be recorded on the blockchain</h2>
+
+            <?php if ($blockchain_notice !== ''): ?>
+                <div class="notice <?php echo strpos($blockchain_notice, 'was recorded on the blockchain') !== false ? 'notice--success' : 'notice--error'; ?>" role="status">
+                    <?php echo e($blockchain_notice); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($unrecorded_failed): ?>
+                <p role="status">This list is temporarily unavailable.</p>
+            <?php elseif (empty($unrecorded)): ?>
+                <p>Every published report has a blockchain record.</p>
+            <?php else: ?>
+                <p>
+                    These reports are published, but the blockchain service did not record them
+                    (for example because it was offline). "Record on blockchain now" tries again.
+                    A report is only shown as recorded when the service returns a block hash.
+                </p>
+                <ul class="review-blockchain__list">
+                    <?php foreach ($unrecorded as $item): ?>
+                        <li class="review-card">
+                            <h3><?php echo e($item['title'] ?? 'Untitled report'); ?></h3>
+                            <p>Report ID <?php echo (int) $item['id']; ?> · submitted <?php echo e(date('d/m/Y', strtotime((string) $item['created_at']))); ?></p>
+                            <form action="record_blockchain.php" method="POST">
+                                <?php echo csrf_field(); ?>
+                                <input type="hidden" name="report_id" value="<?php echo (int) $item['id']; ?>">
+                                <button type="submit" class="btn-primary">Record on blockchain now</button>
+                            </form>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
 
     <h2 id="adminActivity">Recent Admin Activity</h2>
 

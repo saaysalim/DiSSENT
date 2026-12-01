@@ -60,7 +60,7 @@ $guide = array(
         'steps' => array(
             'Open Reports and look under "My reports", or see the latest ones on your Dashboard.',
             '"Pending review": an administrator has not decided yet.',
-            '"Approved": the report is published in the Media Centre and its fingerprint is recorded on the blockchain.',
+            '"Approved": the report is published in the Media Centre, and then its fingerprint is recorded on the blockchain. If the blockchain service is offline, the report stays published and is recorded later.',
             '"Rejected": the report is not published. The reason is shown under the report.',
         ),
     ),
