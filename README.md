@@ -196,8 +196,9 @@ Get-Content .\database\migrations\2026-11-26_message_read.sql | docker exec -i d
 Get-Content .\database\migrations\2026-11-26_consent.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
 Get-Content .\database\migrations\2026-11-26_contacts.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
 Get-Content .\database\migrations\2026-11-26_ai_checks.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-01_partner_review.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
 ```
-Existing messages count as read, and people who already have a conversation become contacts. All eight migrations are safe to run again.
+Existing messages count as read, and people who already have a conversation become contacts. The partner review migration adds organisations (MiCT, ECHO), invites and report AI checks, and turns the `admin` account into `super_admin`. All nine migrations are safe to run again.
 
 **Back up the database first** (do not use `>` in PowerShell, it damages the file). The `database/backups/` folder is not pushed to GitHub.
 ```powershell
@@ -206,12 +207,24 @@ docker exec dissent-mysql mysqldump -udissent -pdissent_dev --no-tablespaces --s
 docker cp dissent-mysql:/tmp/dissent_backup.sql .\database\backups\
 docker exec dissent-mysql rm /tmp/dissent_backup.sql
 ```
-
-**Make a user an admin:** the person registers first, then run this with their email. It works straight away.
+**Restore a backup** (replaces the whole database with the file; example with the backup taken before the partner review migration):
 ```powershell
-docker exec dissent-mysql mysql -udissent -pdissent_dev dissent_local -e "UPDATE users SET role='admin' WHERE email='person@example.com' AND role='user'; SELECT ROW_COUNT() AS changed;"
+Get-Content .\database\backups\dissent_local-2026-12-01-before-partner-review.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
 ```
-`changed` must be `1`. To undo it, swap `admin` and `user`. Admins can read messages that are held for review, so choose them carefully. An admin cannot decide about their own messages, so **two admins are needed**.
+Tables created after the backup stay. To fully undo the partner review migration, also run: `docker exec dissent-mysql mysql -udissent -pdissent_dev dissent_local -e "DROP TABLE IF EXISTS organisation_invites, report_ai_checks, organisations;"`
+
+**Roles:** `super_admin` (technical: the site, organisations and partner admins), `partner_admin` (reviews reports for their organisation, invites journalists), `journalist` (joined an organisation through an invite) and `user` (everyone else). The old role `admin` still works as super admin.
+
+**Make a user the super admin:** the person registers first, then run this with their email. It works straight away.
+```powershell
+docker exec dissent-mysql mysql -udissent -pdissent_dev dissent_local -e "UPDATE users SET role='super_admin' WHERE email='person@example.com' AND role='user'; SELECT ROW_COUNT() AS changed;"
+```
+`changed` must be `1`. To undo it, swap `super_admin` and `user`.
+
+**Test partner admins (local):** creates `mict-admin@example.com` (MiCT) and `echo-admin@example.com` (ECHO) with a random password nobody knows and emails a "set your password" link to Mailpit (http://127.0.0.1:8025, valid 60 minutes). No password is stored in the code. Run it again for a new link.
+```powershell
+Get-Content .\database\seed\partner_admins.php | docker exec -i dissent-web php
+``` Admins can read messages that are held for review, so choose them carefully. An admin cannot decide about their own messages, so **two admins are needed**.
 
 **Step 2: Start Kafka, Zookeeper and MongoDB**
 ```powershell
@@ -375,6 +388,7 @@ Newest first.
 
 | Date | Update |
 |---|---|
+| 01/12/2026 | Partner review workflow, step 2: database backed up (`database/backups/dissent_local-2026-12-01-before-partner-review.sql`), then migration `2026-12-01_partner_review.sql`: new tables `organisations` (MiCT, ECHO), `organisation_invites` and `report_ai_checks`; `users.organisation_id` and `reports.organisation_id`; `admin_actions` gets `reason` and `organisation_id`; the admin account is now `super_admin`. Dashboard, Profile and Settings show the account type ("Super admin", "Partner admin, MiCT", ...). New local setup `database/seed/partner_admins.php` for one test partner admin per organisation (password set through a Mailpit link). Partner admins cannot open the Admin page yet; their review page comes in step 3. |
 | 01/12/2026 | Blockchain and About: the Admin page lists published reports that have no blockchain record and has a "Record on blockchain now" button (admin only, server-side check, every attempt logged in admin_actions; a report only counts as recorded when the service returns a block hash). The Verification page shows "Waiting to be recorded on the blockchain" only when such reports exist, and the recorded list has a plain-English intro. About: "What You Can Do" cards are now Messaging, Report Submission, Report Management and Media Centre Collaboration; blockchain recording is its own step in the report diagram, after publication (as in the code); "Why blockchain?" no longer says the Verification page compares the current text. FAQ and User guide updated. |
 | 01/12/2026 | Partner review workflow, step 1 (Media Centre): the hero now shows the media partners MiCT (link, new tab) and ECHO ("Website coming soon" until its URL is known) with the caption "Our media partners"; the "Media organisations" section at the bottom and the "Browse publications" / "Submit a report" hero buttons were removed. Partner names and URLs are in `partner_list()` in `docs/backend/content.php`. |
 | 26/11/2026 | Messaging: "New message" refuses anything that is not a full email address (such as a name) with "Please type their full email address, e.g. name@example.com" next to the box, in the browser and on the server; the contact search is labelled "Search your contacts" with clearer texts for no contacts and no search results. User guide and FAQ updated. |
@@ -461,7 +475,7 @@ Newest first.
 - [ ] Translate the site and use the saved language preference. Plan: about 900–1,100 pieces of text (about 10,000 words: ~313 on public pages, the rest on members' pages, error messages and 6 emails). Put them behind a `t('key')` function with `lang/en.php` and `lang/fa.php`, choose the language from Settings (or a cookie for visitors), set `<html lang dir>`, and change 47 CSS left/right rules to start/end for right-to-left languages. About 3–5 days of coding and testing, plus a **human** Farsi translation (not machine)
 - [ ] Facts to add to the Privacy notice and Terms before launch (they are left out of the pages until they are known): the organisation's legal name, a contact email address, the hosting country, the email provider, the exact retention period, and the legal basis for using personal data
 - [ ] Let members see and undo the people they declined or blocked, and remove a contact
-- [ ] Media centre roles (super admin and media centre admins); the `contacts` table already has `source` and `centre_id` so members of the same centre can be connected later: plan agreed in part; invite link vs. join request, journalists with no media centre, messaging across centres and the MiCT/ECHO agreements still to be confirmed
+- [ ] Partner review workflow (super admin, partner admins of MiCT and ECHO, journalists by invite, AI-flagged report review): step 1 (Media Centre buttons) and step 2 (migration `2026-12-01_partner_review.sql`, roles, test partner admins) done; next: role checks on every page, invites, report workflow. The `contacts` table already has `source` and `centre_id` so members of the same centre can be connected later: plan agreed in part; invite link vs. join request, journalists with no media centre, messaging across centres and the MiCT/ECHO agreements still to be confirmed
 - [ ] Choose a licence with the supervisor (UL rules); for now "all rights reserved"
 - [ ] Send email notifications using the saved notification preferences
 - [ ] Let users edit or withdraw their own reports

@@ -249,7 +249,7 @@ $member_since = $created_timestamp !== false
                 <p class="profile-summary__email"><?php echo e($user['email']); ?></p>
 
                 <ul class="profile-facts">
-                    <li><span>Account</span> <?php echo $user['role'] === 'admin' ? 'Administrator' : 'Member'; ?></li>
+                    <li><span>Account</span> <?php echo e(account_role_label((int) $_SESSION['user_id'])); ?></li>
                     <?php if ($organisation_value !== ''): ?>
                         <li><span>Category</span> <?php echo e($organisation_value); ?></li>
                     <?php endif; ?>

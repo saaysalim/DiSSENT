@@ -236,7 +236,7 @@ $notice_html = static function ($key) use ($notices) {
                 <dl class="settings-facts">
                     <div><dt>Name</dt><dd><?php echo e($account['fullname']); ?></dd></div>
                     <div><dt>Email</dt><dd><?php echo e($account['email']); ?></dd></div>
-                    <div><dt>Account</dt><dd><?php echo $account['role'] === 'admin' ? 'Administrator' : 'Member'; ?></dd></div>
+                    <div><dt>Account</dt><dd><?php echo e(account_role_label((int) $_SESSION['user_id'])); ?></dd></div>
                 </dl>
                 <p class="auth-help">Change your name, professional category and picture on your profile.</p>
                 <a href="profile.php" class="auth-submit auth-submit--secondary settings-link-button">Edit profile</a>

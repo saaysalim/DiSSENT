@@ -205,8 +205,10 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
 
     <?php if ($account_role !== ''): ?>
         <div class="activity-card">
-            <?php if ($account_role === 'admin'): ?>
-                You are an <strong>administrator</strong>: you can also review reports and held messages on the <a href="admin.php">Admin page</a>.
+            <?php if (in_array($account_role, ADMIN_PAGE_ROLES, true)): ?>
+                You are the <strong>super admin</strong>: you can also use the <a href="admin.php">Admin page</a>.
+            <?php elseif (in_array($account_role, array('partner_admin', 'journalist'), true)): ?>
+                Your account: <strong><?php echo e(account_role_label($user_id)); ?></strong>. You can submit reports and send messages.
             <?php else: ?>
                 You have a <strong>member account</strong>: you can submit reports and send messages.
             <?php endif; ?>

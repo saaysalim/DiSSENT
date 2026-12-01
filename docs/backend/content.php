@@ -768,6 +768,56 @@ function register_notice_recent($email)
 }
 
 
+/*
+ * Roles (migration 2026-12-01_partner_review.sql):
+ *   super_admin    technical: site, organisations, partner admins (no report review from step 3)
+ *   partner_admin  reviews reports of their organisation and the shared queue; invites journalists
+ *   journalist     joined an organisation through an invite
+ *   user           everyone else
+ * 'admin' is the role before the migration; it is still accepted as super admin.
+ */
+const ADMIN_PAGE_ROLES = array('super_admin', 'admin');
+
+// Plain-English account type, e.g. "Partner admin, MiCT". Reads the database.
+function account_role_label($user_id)
+{
+    global $conn;
+
+    $labels = array(
+        'super_admin' => 'Super admin',
+        'admin' => 'Super admin',
+        'partner_admin' => 'Partner admin',
+        'journalist' => 'Journalist',
+    );
+
+    try {
+        $stmt = mysqli_prepare(
+            $conn,
+            'SELECT u.role, o.name FROM users u LEFT JOIN organisations o ON o.id = u.organisation_id WHERE u.id = ? LIMIT 1'
+        );
+        if (!$stmt) {
+            // Before the migration there is no organisations table.
+            $stmt = mysqli_prepare($conn, 'SELECT role, NULL FROM users WHERE id = ? LIMIT 1');
+        }
+        $user_id = (int) $user_id;
+        mysqli_stmt_bind_param($stmt, 'i', $user_id);
+        mysqli_stmt_execute($stmt);
+        $row = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
+    } catch (Throwable $error) {
+        return 'Member';
+    }
+
+    if (!$row) {
+        return 'Member';
+    }
+
+    $label = $labels[$row[0]] ?? 'Member';
+    return $row[1] !== null && in_array($row[0], array('partner_admin', 'journalist'), true)
+        ? $label . ', ' . $row[1]
+        : $label;
+}
+
 // Read current permissions instead of trusting an old session role.
 function content_user_is_admin()
 {
@@ -816,7 +866,7 @@ function content_user_is_admin()
     $user = mysqli_fetch_assoc($result);
     mysqli_stmt_close($stmt);
 
-    return $user && $user['role'] === 'admin';
+    return $user && in_array($user['role'], ADMIN_PAGE_ROLES, true);
 }
 
 
@@ -1729,10 +1779,10 @@ function account_delete($user_id)
             return 'This account could not be found.';
         }
 
-        if ($user['role'] === 'admin') {
+        if (in_array($user['role'], ADMIN_PAGE_ROLES, true)) {
             $admins = (int) mysqli_fetch_row(mysqli_query(
                 $conn,
-                "SELECT COUNT(*) FROM users WHERE role = 'admin'"
+                "SELECT COUNT(*) FROM users WHERE role IN ('super_admin', 'admin')"
             ))[0];
 
             if ($admins <= 1) {
