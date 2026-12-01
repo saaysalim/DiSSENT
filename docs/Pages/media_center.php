@@ -69,7 +69,7 @@ $partners = $content['partners'] ?? array();
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
     <link rel="stylesheet" href="../assets/css/home.css?v=2">
-    <link rel="stylesheet" href="../assets/css/media_center.css?v=3">
+    <link rel="stylesheet" href="../assets/css/media_center.css?v=4">
 </head>
 
 <body>
@@ -86,15 +86,28 @@ $partners = $content['partners'] ?? array();
             cross-border media teams.
         </p>
 
-        <div class="page-hero__actions">
-            <a href="#publications" class="btn-primary">
-                Browse publications
-            </a>
-
-            <a href="reports.php" class="btn-secondary">
-                Submit a report
-            </a>
+        <!-- Media partners (partner_list() in backend/content.php). A partner
+             without a confirmed website is shown, but is not a link. -->
+        <div class="page-hero__actions media-partner-buttons" role="group" aria-labelledby="mediaPartnersCaption">
+            <?php foreach ($partners as $index => $partner):
+                $partner_class = $index === 0 ? 'btn-primary' : 'btn-secondary';
+                $partner_url = partner_url($partner);
+            ?>
+                <?php if ($partner_url !== ''): ?>
+                    <a href="<?php echo e($partner_url); ?>" class="<?php echo $partner_class; ?>"
+                        target="_blank" rel="noopener"
+                        title="<?php echo e($partner['text'] ?? ''); ?> (opens in a new tab)">
+                        <?php echo e($partner['name']); ?><span class="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                <?php else: ?>
+                    <span class="<?php echo $partner_class; ?> partner-soon" aria-disabled="true" title="Website coming soon">
+                        <?php echo e($partner['name']); ?>
+                        <small>Website coming soon</small>
+                    </span>
+                <?php endif; ?>
+            <?php endforeach; ?>
         </div>
+        <p id="mediaPartnersCaption" class="media-partner-caption">Our media partners</p>
     </section>
 
     <section
@@ -356,56 +369,6 @@ $partners = $content['partners'] ?? array();
             <?php endforeach; ?>
         </div>
     </section>
-
-    <?php if (!empty($partners)): ?>
-        <section
-            class="media-partners"
-            aria-labelledby="partnersHeading"
-        >
-            <h2 id="partnersHeading">Media organisations</h2>
-
-            <!-- Same card style as the Home page (assets/css/home.css). -->
-            <div class="partners">
-                <?php foreach ($partners as $partner): ?>
-                    <?php
-                    $partner_url = (string) ($partner['url'] ?? '');
-                    $partner_scheme = strtolower(
-                        (string) parse_url($partner_url, PHP_URL_SCHEME)
-                    );
-
-                    // No confirmed website (ECHO for now): the name only, not a link.
-                    if (
-                        !filter_var($partner_url, FILTER_VALIDATE_URL) ||
-                        !in_array(
-                            $partner_scheme,
-                            array('http', 'https'),
-                            true
-                        )
-                    ) {
-                        ?>
-                        <div class="partner-card partner-card--plain">
-                            <h3><?php echo e($partner['name']); ?></h3>
-                            <p><?php echo e($partner['text'] ?? ''); ?>.</p>
-                        </div>
-                        <?php
-                        continue;
-                    }
-                    ?>
-
-                    <a
-                        href="<?php echo e($partner_url); ?>"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="partner-card"
-                    >
-                        <h3><?php echo e($partner['name']); ?></h3>
-                        <p><?php echo e($partner['text'] ?? ''); ?>. Visit website (opens in a new tab).</p>
-                        <span class="card-arrow" aria-hidden="true">Open &rarr;</span>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-        </section>
-    <?php endif; ?>
 
 </main>
 

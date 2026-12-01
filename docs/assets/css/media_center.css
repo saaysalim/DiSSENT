@@ -599,3 +599,40 @@
 .media-page a.partner-card:focus-visible .card-arrow {
     color: #fff;
 }
+
+/* Hero: media partner buttons. A partner without a website yet looks the
+   same but is not a link ("Website coming soon"). */
+.media-page .media-partner-buttons .partner-soon {
+    flex-direction: column;
+    gap: 0;
+    cursor: default;
+}
+
+.media-page .media-partner-buttons .partner-soon small {
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.media-page .media-partner-buttons .btn-secondary.partner-soon:hover {
+    background: transparent;
+    color: #fff;
+}
+
+.media-page .media-partner-caption {
+    margin: 10px 0 0;
+    color: #fff;
+    font-size: 0.95rem;
+    opacity: 0.9;
+}
+
+/* Both partner buttons the same size (base.css makes hero links full width on phones). */
+.media-page .media-partner-buttons > * {
+    min-width: 170px;
+}
+
+@media (max-width: 480px) {
+    .media-page .media-partner-buttons > * {
+        width: 100%;
+    }
+}

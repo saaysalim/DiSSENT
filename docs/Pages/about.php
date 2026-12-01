@@ -324,7 +324,7 @@ $is_logged_in = isset($_SESSION['user_id']);
         </p>
     </section>
 
-    <!-- Media organisations are listed on the Media Centre page only. -->
+    <!-- Media partners are shown as buttons in the Media Centre hero only. -->
 
     <section
         class="about-section about-cta"

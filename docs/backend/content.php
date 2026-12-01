@@ -120,6 +120,36 @@ function db_rows($sql)
 
 
 /* -------------------------------------------------
+   Media partners (Media Centre hero buttons)
+   To add ECHO's website later, put it in 'url'. An empty or non-http(s) URL
+   shows the button as "Website coming soon" (not a link).
+------------------------------------------------- */
+
+function partner_list()
+{
+    return array(
+        array(
+            'name' => 'MiCT',
+            'text' => 'Media in Cooperation and Transition',
+            'url' => 'https://www.mict-international.org/'
+        ),
+        array(
+            'name' => 'ECHO',
+            'text' => 'Ireland media partner',
+            'url' => ''
+        )
+    );
+}
+
+// The partner's website if it is a valid http(s) address, otherwise ''.
+function partner_url($partner)
+{
+    $url = (string) ($partner['url'] ?? '');
+    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+    return filter_var($url, FILTER_VALIDATE_URL) && in_array($scheme, array('http', 'https'), true) ? $url : '';
+}
+
+/* -------------------------------------------------
    Shared platform text
 ------------------------------------------------- */
 
@@ -167,21 +197,8 @@ function platform_content()
             )
         ),
 
-        // Existing organisation links retained from your original file.
-        // Confirm names, links and partnership wording before launch.
-        'partners' => array(
-            array(
-                'name' => 'MiCT',
-                'text' => 'Media in Cooperation and Transition',
-                'url' => 'https://www.mict-international.org/'
-            ),
-            array(
-                'name' => 'ECHO',
-                'text' => 'Ireland media partner',
-                // No link until the right website is confirmed.
-                'url' => ''
-            )
-        ),
+        // Media partners: see partner_list().
+        'partners' => partner_list(),
 
         'benefits' => array(
             array(
