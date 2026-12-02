@@ -61,7 +61,7 @@ The platform combines a PHP website with a Java (Spring Boot) backend. Messages 
 
 ---
 
-## System Architecture
+## Abstract level of the System Structure
 
 ```
   Browser
@@ -93,7 +93,7 @@ DiSSENT-clean/
 │   ├── docker and Shell files/    # Docker and setup scripts
 │   ├── securecomm/                # Spring Boot service 1 (+ docker-compose.yml)
 │   └── securecomm2/               # Spring Boot service 2
-├── ai/                            # AI compliance check: RAG + ReAct service (FastAPI), knowledge base, evaluation (ai/README.md)
+├── ai/  ( Future work)                          # AI compliance check: RAG + ReAct service (FastAPI), knowledge base, evaluation (ai/README.md)
 ├── docs-research/                 # Research documents (requirements.md), not served by the website
 ├── database/migrations/           # SQL changes to run on the database (outside the website folder)
 ├── docker/                        # Web container (Dockerfile, Apache security settings, composer.json/.lock for PHPMailer) + MySQL init SQL
