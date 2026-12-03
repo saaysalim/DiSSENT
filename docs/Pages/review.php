@@ -14,6 +14,7 @@ require_once __DIR__ . '/../backend/content.php';
 require_once __DIR__ . '/../backend/report_review.php';
 require_once __DIR__ . '/../backend/admin_tools.php';
 require_once __DIR__ . '/../backend/invites.php';
+require_once __DIR__ . '/../backend/report_check.php';
 
 $account = require_role(REVIEWER_ROLES);
 $organisation_id = (int) $account['organisation_id'];
@@ -84,19 +85,23 @@ try {
 }
 
 $reports = array();
+$checks = array();
 $decisions = array();
 $load_failed = false;
-$stats = array('pending' => 0, 'approved' => 0, 'rejected' => 0);
+$stats = array('pending' => 0, 'flagged' => 0, 'approved' => 0, 'rejected' => 0);
 
 try {
     // Waiting reports first (oldest first, so nothing waits too long), then decided ones.
     $stmt = report_review_query(
         "SELECT r.id, r.user_id, r.title, r.category, r.description, r.location, r.evidence, r.status,
-                r.rejection_reason, r.created_at, r.organisation_id, u.fullname
+                r.rejection_reason, r.created_at, r.organisation_id, u.fullname,
+                (c.id IS NULL OR c.decision = 'REVIEW' OR c.status <> 'ok') AS flagged
          FROM reports r
          LEFT JOIN users u ON u.id = r.user_id
+         LEFT JOIN report_ai_checks c ON c.report_id = r.id
          WHERE " . report_review_scope_sql() . "
          ORDER BY (r.status IN ('Pending', 'Verified')) DESC,
+                  (r.status IN ('Pending', 'Verified') AND (c.id IS NULL OR c.decision = 'REVIEW' OR c.status <> 'ok')) DESC,
                   CASE WHEN r.status IN ('Pending', 'Verified') THEN r.created_at END ASC,
                   r.created_at DESC, r.id DESC",
         'i',
@@ -104,10 +109,12 @@ try {
     );
     $reports = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
     mysqli_stmt_close($stmt);
+    $checks = report_checks(array_column($reports, 'id'));
 
     foreach ($reports as $row) {
         if (in_array($row['status'], array('Pending', 'Verified'), true)) {
             $stats['pending']++;
+            $stats['flagged'] += (int) $row['flagged'];
         } elseif ($row['status'] === 'Approved') {
             $stats['approved']++;
         } elseif ($row['status'] === 'Rejected') {
@@ -153,7 +160,7 @@ $status_labels = array(
     <meta name="description" content="Partner administrators review reports before they are published on DiSSENT.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=12">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=13">
 </head>
 
 <body>
@@ -202,6 +209,7 @@ $status_labels = array(
 
         <div class="review-stats">
             <div class="review-stat"><strong><?php echo $stats['pending']; ?></strong> Waiting for review</div>
+            <div class="review-stat"><strong><?php echo $stats['flagged']; ?></strong> Need extra review</div>
             <div class="review-stat"><strong><?php echo $stats['approved']; ?></strong> Published</div>
             <div class="review-stat"><strong><?php echo $stats['rejected']; ?></strong> Rejected</div>
         </div>
@@ -221,7 +229,11 @@ $status_labels = array(
             $valid_link = filter_var($evidence, FILTER_VALIDATE_URL) !== false && in_array($scheme, array('http', 'https'), true);
             $queue = $r['organisation_id'] === null ? 'Shared queue' : ($organisation_name !== '' ? $organisation_name : 'Your organisation');
         ?>
-            <article class="review-card" id="report-<?php echo $id; ?>">
+            <?php $check = $checks[$id] ?? null; $flagged = $reviewable && (int) $r['flagged'] === 1; ?>
+            <article class="review-card<?php echo $flagged ? ' review-card--flagged' : ''; ?>" id="report-<?php echo $id; ?>">
+                <?php if ($flagged): ?>
+                    <p class="flag-badge" role="note">&#9888; Needs extra review</p>
+                <?php endif; ?>
                 <h3><?php echo e($r['title']); ?></h3>
 
                 <p>
@@ -239,6 +251,56 @@ $status_labels = array(
                         <strong>Category:</strong> <?php echo e($r['category']); ?><br>
                         <strong>Location:</strong> <?php echo e($r['location'] ?: 'Not provided'); ?>
                     </p>
+
+                    <?php if ($reviewable): ?>
+                        <!-- Automatic check: a suggestion only; the partner admin decides. -->
+                        <section class="ai-suggestion<?php echo $check && $check['status'] === 'ok' ? '' : ' ai-suggestion--failed'; ?>" aria-labelledby="reportCheck<?php echo $id; ?>">
+                            <h4 id="reportCheck<?php echo $id; ?>">Automatic check &ndash; you decide</h4>
+                            <?php if (!$check): ?>
+                                <p class="ai-suggestion__summary">This report has not been checked (it was submitted before the check existed, or the result could not be saved). Read it with extra care.</p>
+                            <?php else: ?>
+                                <p class="ai-suggestion__summary">
+                                    Suggestion: <strong><?php echo $check['status'] !== 'ok' ? 'Review (the check did not work)' : ($check['decision'] === 'REVIEW' ? 'Review' : 'No concerns found'); ?></strong>
+                                    &middot; model: <?php echo e($check['model_name']); ?>
+                                    &middot; checked <?php echo e(admin_time($check['created_at'])); ?>
+                                </p>
+                                <?php if ($check['reasons']): ?>
+                                    <ul class="ai-suggestion__reasons">
+                                        <?php foreach ($check['reasons'] as $check_reason): ?>
+                                            <li><?php echo e(is_string($check_reason) ? $check_reason : ''); ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                                <?php if ($check['citations']): ?>
+                                    <p class="ai-suggestion__label">Cited passages</p>
+                                    <ul class="ai-citations">
+                                        <?php foreach ($check['citations'] as $citation): ?>
+                                            <li>
+                                                <strong><?php echo e($citation['passage_id'] ?? ''); ?></strong>
+                                                (<?php echo e($citation['country'] ?? ''); ?>, <?php echo e($citation['source'] ?? ''); ?>)
+                                                <q><?php echo e($citation['quote'] ?? ''); ?></q>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php endif; ?>
+                                <?php if ($check['steps']): ?>
+                                    <details class="ai-steps">
+                                        <summary>How the check reached this (<?php echo count($check['steps']); ?> steps)</summary>
+                                        <ol>
+                                            <?php foreach ($check['steps'] as $step): ?>
+                                                <li>
+                                                    <span><strong>Thought:</strong> <?php echo e($step['thought'] ?? ''); ?></span>
+                                                    <span><strong>Action:</strong> <code><?php echo e($step['action'] ?? ''); ?></code></span>
+                                                    <span><strong>Observation:</strong> <?php echo e($step['observation'] ?? ''); ?></span>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ol>
+                                    </details>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <p class="ai-suggestion__note">The check reads the title, description, location and evidence link, not the PDF. It never approves or rejects: your decision below is final. The journalist only sees &ldquo;Needs extra review&rdquo;, not these reasons.</p>
+                        </section>
+                    <?php endif; ?>
 
                     <h4>Report Description</h4>
                     <p class="review-description"><?php echo e($r['description']); ?></p>

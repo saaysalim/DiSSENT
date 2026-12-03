@@ -309,3 +309,31 @@
         padding: 36px 16px 0;
     }
 }
+
+/* "My reports" on the Dashboard (step 5). */
+.activity-section .activity-subheading {
+    margin: 18px 0 8px;
+    color: #10244d;
+    font-size: 1.1rem;
+}
+
+.activity-section .activity-status {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #e8edf5;
+    color: #10244d;
+    font-weight: 700;
+}
+
+.activity-section .activity-status--pending-review { background: #fff3cd; color: #705000; }
+.activity-section .activity-status--needs-extra-review { background: #ffe2c2; color: #6b3a00; }
+.activity-section .activity-status--published { background: #e0f2e7; color: #185735; }
+.activity-section .activity-status--rejected { background: #fce6e5; color: #922a25; }
+
+.activity-section .activity-more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+}

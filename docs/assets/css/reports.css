@@ -280,3 +280,9 @@
     color: #526078;
     font-size: 0.9rem;
 }
+
+/* "Needs extra review": the automatic check flagged the report (step 5). */
+.reports-page .report-status-flagged {
+    background: #ffe2c2;
+    color: #6b3a00;
+}

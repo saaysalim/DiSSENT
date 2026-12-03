@@ -2,6 +2,7 @@
 session_start();
 require_once __DIR__ . '/../backend/db.php';
 require_once __DIR__ . '/../backend/content.php';
+require_once __DIR__ . '/../backend/report_check.php';
 
 require_login();
 
@@ -41,7 +42,7 @@ try {
 
     mysqli_stmt_close($stmt);
 
-    $stmt = mysqli_prepare($conn, 'SELECT id, title, status, created_at FROM reports WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 3');
+    $stmt = mysqli_prepare($conn, 'SELECT id, title, status, created_at, rejection_reason FROM reports WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 5');
     mysqli_stmt_bind_param($stmt, 'i', $user_id);
     mysqli_stmt_execute($stmt);
     $my_latest = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
@@ -91,7 +92,7 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
     <meta name="description" content="Your DiSSENT dashboard: site numbers, your reports, your messages and quick links.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/dashboard.css?v=2">
+    <link rel="stylesheet" href="../assets/css/dashboard.css?v=3">
 </head>
 
 <body>
@@ -179,16 +180,39 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
         <?php endif; ?>
     </div>
 
-    <?php foreach ($my_latest as $report): ?>
+    <?php if ($my_latest): ?>
+        <h3 class="activity-subheading">My reports</h3>
+    <?php endif; ?>
+    <?php
+    $my_checks = array();
+    try {
+        $my_checks = report_checks(array_column($my_latest, 'id'));
+    } catch (Throwable $exception) {
+        error_log('DiSSENT: dashboard report checks unavailable.');
+    }
+    foreach ($my_latest as $report):
+        if (in_array($report['status'], array('Pending', 'Approved', 'Rejected'), true)) {
+            list($my_label, $my_help) = report_author_status($report['status'], $report['status'] === 'Pending' && report_is_flagged($my_checks[(int) $report['id']] ?? null));
+        } else {
+            $my_label = $status_labels[$report['status']] ?? $report['status'];
+            $my_help = report_status_explanation($report['status']);
+        }
+    ?>
         <div class="activity-card">
             <strong><?php echo e($report['title']); ?></strong>
             <span class="activity-meta">
-                <?php echo e($status_labels[$report['status']] ?? $report['status']); ?>
+                <span class="activity-status activity-status--<?php echo e(strtolower(str_replace(' ', '-', $my_label))); ?>"><?php echo e($my_label); ?></span>
                 · submitted <?php echo e(date('d M Y', strtotime((string) $report['created_at']))); ?>
             </span>
-            <span class="activity-meta"><?php echo e(report_status_explanation($report['status'])); ?></span>
+            <span class="activity-meta"><?php echo e($my_help); ?></span>
+            <?php if ($report['status'] === 'Rejected' && trim((string) $report['rejection_reason']) !== ''): ?>
+                <span class="activity-meta"><strong>Reason:</strong> <?php echo e($report['rejection_reason']); ?></span>
+            <?php endif; ?>
         </div>
     <?php endforeach; ?>
+    <?php if ($my_latest): ?>
+        <p class="activity-more"><a href="reports.php#myReportsHeading">All my reports</a></p>
+    <?php endif; ?>
 
     <div class="activity-card">
         <?php if ($messages_week === 0): ?>

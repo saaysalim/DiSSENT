@@ -85,7 +85,7 @@ unset($_SESSION['blockchain_retry_notice']);
 // One message only: if a retry just failed and the status check says the blockchain is not
 // working, the status message below already explains why, so the retry message is not shown.
 $blockchain_retry_ok = strpos($blockchain_notice, 'was recorded on the blockchain') !== false;
-if ($blockchain_notice !== '' && !$blockchain_retry_ok && !$blockchain_ready) {
+if (strpos($blockchain_notice, 'could not be recorded') !== false && !$blockchain_ready) {
     $blockchain_notice = '';
 }
 
@@ -170,7 +170,7 @@ try {
     <meta name="description" content="The DiSSENT super admin manages organisations, held messages and the blockchain records.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=12">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=13">
 </head>
 
 <body>

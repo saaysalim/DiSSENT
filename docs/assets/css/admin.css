@@ -1065,3 +1065,18 @@
 .review-page .invite-state--joined { color: #1d4d31; }
 .review-page .invite-state--withdrawn,
 .review-page .invite-state--expired { color: #526078; }
+
+/* Review page: reports flagged by the automatic check (step 5). */
+.review-page .review-card--flagged {
+    border-left: 5px solid #b7791f;
+}
+
+.review-page .flag-badge {
+    display: inline-block;
+    margin: 0 0 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #ffe2c2;
+    color: #6b3a00;
+    font-weight: 700;
+}

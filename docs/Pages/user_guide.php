@@ -60,8 +60,10 @@ $guide = array(
         'steps' => array(
             'Open Reports and look under "My reports", or see the latest ones on your Dashboard.',
             '"Pending review": a partner admin (a reviewer from a partner organisation) has not decided yet.',
-            '"Approved": the report is published in the Media Centre, and then its fingerprint is recorded on the blockchain. If the blockchain service is offline, the report stays published and is recorded later.',
+            '"Needs extra review": an automatic check found details that need a closer look. A partner admin still reads it and decides; you are not told the details.',
+            '"Published": the report is published in the Media Centre, and then its fingerprint is recorded on the blockchain. If the blockchain service is offline, the report stays published and is recorded later.',
             '"Rejected": the report is not published. The reason is shown under the report.',
+            'You get an email when your report is published or rejected (Settings, "Report updates").',
         ),
     ),
     array(

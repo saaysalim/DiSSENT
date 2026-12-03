@@ -7,6 +7,7 @@ require_once __DIR__ . '/../backend/db.php';
 require_once __DIR__ . '/../backend/content.php';
 
 require_login();
+require_once __DIR__ . '/../backend/report_check.php';
 
 $user_id = (int) $_SESSION['user_id'];
 $max_document_size = 5 * 1024 * 1024;
@@ -501,9 +502,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $transaction_started = false;
 
+                /*
+                 * Automatic check (AI when AI_ENABLED=1, otherwise the rules), after the report
+                 * is saved. It never approves or rejects: a partner admin always decides.
+                 * The author only learns that the report needs extra review, not why.
+                 */
+                $report_check = report_check_run(array(
+                    'id' => $report_id,
+                    'title' => $form['title'],
+                    'description' => $form['description'],
+                    'location' => $form['location'],
+                    'evidence' => $form['evidence'],
+                ));
+
                 $_SESSION['report_success'] =
                     'Report #' . $report_id
-                    . ' has been submitted and is pending review.';
+                    . ' has been submitted and is pending review.'
+                    . ($report_check['flagged']
+                        ? ' An automatic check found details that need a closer look, so it will get extra review. A partner admin reads every report and decides.'
+                        : '');
 
                 header('Location: reports.php', true, 303);
                 exit();
@@ -581,10 +598,18 @@ try {
 
 $status_labels = array(
     'pending' => 'Pending review',
-    'approved' => 'Approved',
+    'approved' => 'Published',
     'rejected' => 'Rejected',
     'verified' => 'Legacy verification status'
 );
+
+// Automatic check results: only used to show "Needs extra review" (never the reasons).
+$report_flags = array();
+try {
+    $report_flags = report_checks(array_column($reports, 'id'));
+} catch (Throwable $exception) {
+    error_log('DiSSENT report listing: check results unavailable.');
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -596,7 +621,7 @@ $status_labels = array(
     <meta name="description" content="Submit a report with an optional PDF and follow its editorial review status.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/reports.css?v=2">
+    <link rel="stylesheet" href="../assets/css/reports.css?v=3">
 </head>
 <body>
 
@@ -793,6 +818,18 @@ $status_labels = array(
                     $status_class = $known_status
                         ? 'report-status-' . $status_key
                         : '';
+                    $status_help = report_status_explanation(ucfirst($status_key));
+
+                    // Author wording: Pending review / Needs extra review / Published / Rejected.
+                    if (in_array($status_key, array('pending', 'approved', 'rejected'), true)) {
+                        list($status_label, $status_help) = report_author_status(
+                            ucfirst($status_key),
+                            $status_key === 'pending' && report_is_flagged($report_flags[(int) $row['id']] ?? null)
+                        );
+                        if ($status_label === 'Needs extra review') {
+                            $status_class = 'report-status-flagged';
+                        }
+                    }
 
                     $evidence = trim((string) ($row['evidence'] ?? ''));
                     $scheme = strtolower(
@@ -806,11 +843,11 @@ $status_labels = array(
                     <article class="report-card">
                         <div class="report-card-heading">
                             <h3><?php echo e($row['title']); ?></h3>
-                            <span class="report-status <?php echo e($status_class); ?>" title="<?php echo e(report_status_explanation(ucfirst($status_key))); ?>">
+                            <span class="report-status <?php echo e($status_class); ?>" title="<?php echo e($status_help); ?>">
                                 <?php echo e($status_label); ?>
                             </span>
                         </div>
-                        <p class="report-status-help"><?php echo e(report_status_explanation(ucfirst($status_key))); ?></p>
+                        <p class="report-status-help"><?php echo e($status_help); ?></p>
 
                         <p><strong>Report ID:</strong> <?php echo (int) $row['id']; ?></p>
 

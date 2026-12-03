@@ -9,6 +9,8 @@
  * fingerprint is sent to the blockchain service (same behaviour as before).
  */
 require_once __DIR__ . '/blockchain_client.php';
+require_once __DIR__ . '/report_check.php';
+require_once __DIR__ . '/mailer.php';
 
 const REPORT_REASON_MAX = 2000;
 
@@ -153,6 +155,14 @@ function report_review_decide(array $account, $report_id, $decision, $reason)
 
     $notice = 'Report #' . $report_id . ' ' . ($decision === 'Approved' ? 'approved and published.' : 'rejected.');
 
+    // Whether the reviewer agreed with the automatic check (for the evaluation).
+    report_check_record_decision($report_id, $decision === 'Approved');
+
+    // Email the author about the new status, unless they switched "Report updates" off.
+    if (report_review_notify_author((int) $report['user_id'], $report['title'], $decision === 'Approved', $saved_reason)) {
+        $notice .= ' The journalist was emailed.';
+    }
+
     if ($was_legacy) {
         $notice .= ' Its previous verification records were preserved.';
         if ($decision === 'Approved') {
@@ -197,4 +207,28 @@ function report_review_decide(array $account, $report_id, $decision, $reason)
     }
 
     return array('errors' => array(), 'notice' => $notice);
+}
+
+
+// Sends the status email to the author if their "Report updates" setting is on. Returns true when sent.
+function report_review_notify_author($user_id, $title, $published, $reason)
+{
+    try {
+        $stmt = report_review_query(
+            "SELECT u.email, COALESCE(s.notify_report_updates, 1) AS wanted
+             FROM users u LEFT JOIN user_settings s ON s.user_id = u.id
+             WHERE u.id = ? AND u.role <> 'deleted'",
+            'i',
+            array((int) $user_id)
+        );
+        $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        mysqli_stmt_close($stmt);
+        if (!$row || (int) $row['wanted'] !== 1) {
+            return false;
+        }
+        return send_report_status_email($row['email'], $title, $published, (string) $reason);
+    } catch (Throwable $error) {
+        error_log('DiSSENT: report status email failed for user ' . (int) $user_id);
+        return false;
+    }
 }
