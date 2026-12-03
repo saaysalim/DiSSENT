@@ -1004,3 +1004,64 @@
     color: #1d4d31;
     font-weight: 700;
 }
+
+/* Review page: journalists and invites (step 4). */
+.review-page .review-journalists {
+    margin: 36px 0 0;
+}
+
+.review-page .review-journalists form.review-card h3 {
+    margin-top: 0;
+}
+
+.review-page .review-journalists form.review-card input[type="email"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    margin-bottom: 4px;
+    padding: 10px 14px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--field-radius);
+    background: #ffffff;
+    color: #263247;
+    font: inherit;
+    font-size: 16px;
+}
+
+.review-page .invite-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    overflow-wrap: anywhere;
+}
+
+.review-page .invite-withdraw__button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #922f34;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.review-page .invite-withdraw__button:hover,
+.review-page .invite-withdraw__button:focus-visible {
+    background: #742329;
+}
+
+.review-page .invite-state {
+    font-weight: 700;
+}
+
+.review-page .invite-state--pending { color: #7a4f0d; }
+.review-page .invite-state--joined { color: #1d4d31; }
+.review-page .invite-state--withdrawn,
+.review-page .invite-state--expired { color: #526078; }

@@ -170,7 +170,7 @@ try {
     <meta name="description" content="The DiSSENT super admin manages organisations, held messages and the blockchain records.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=11">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=12">
 </head>
 
 <body>

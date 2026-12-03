@@ -13,6 +13,7 @@ require_once __DIR__ . '/../backend/db.php';
 require_once __DIR__ . '/../backend/content.php';
 require_once __DIR__ . '/../backend/report_review.php';
 require_once __DIR__ . '/../backend/admin_tools.php';
+require_once __DIR__ . '/../backend/invites.php';
 
 $account = require_role(REVIEWER_ROLES);
 $organisation_id = (int) $account['organisation_id'];
@@ -26,7 +27,36 @@ $notice = $_SESSION['review_notice'] ?? '';
 $notice = is_string($notice) ? $notice : '';
 unset($_SESSION['review_notice']);
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+// Invites: "Invite a journalist" and "Withdraw" (step 4). Result shown in that section.
+$invite_result = $_SESSION['invite_notice'] ?? null;
+unset($_SESSION['invite_notice']);
+$invite_email = '';
+$invite_action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($invite_action, array('invite', 'withdraw_invite'), true)) {
+    verify_csrf();
+    try {
+        if ($invite_action === 'invite') {
+            $invite_email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+            $invite_result = invite_create($account, $invite_email);
+            $audit_action = 'Invite sent';
+        } else {
+            $invite_result = invite_withdraw($account, (int) ($_POST['invite_id'] ?? 0));
+            $audit_action = 'Invite withdrawn';
+        }
+        if ($invite_result[0] && isset($invite_result[2])) {
+            admin_audit($account['id'], $audit_action, $invite_result[2]);
+        }
+    } catch (Throwable $error) {
+        error_log('DiSSENT: invite action failed: ' . get_class($error));
+        $invite_result = array(false, 'This could not be saved. Please try again.');
+    }
+    if ($invite_result[0]) {
+        $_SESSION['invite_notice'] = array(true, $invite_result[1]);
+        header('Location: review.php#journalists', true, 303);
+        exit();
+    }
+} elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     verify_csrf();
 
     $report_id = filter_var($_POST['report_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
@@ -42,6 +72,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         header('Location: review.php', true, 303);
         exit();
     }
+}
+
+$journalists = array();
+$invites = array();
+try {
+    $journalists = organisation_journalists($organisation_id);
+    $invites = invite_list($organisation_id, 30);
+} catch (Throwable $exception) {
+    error_log('DiSSENT: journalists or invites could not be loaded.');
 }
 
 $reports = array();
@@ -114,7 +153,7 @@ $status_labels = array(
     <meta name="description" content="Partner administrators review reports before they are published on DiSSENT.">
 
     <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=11">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=12">
 </head>
 
 <body>
@@ -134,6 +173,14 @@ $status_labels = array(
 </section>
 
 <div class="review-page">
+
+    <nav class="review-sections" aria-label="Review sections">
+        <ul>
+            <li><a href="#submittedReports">Reports</a></li>
+            <li><a href="#reviewDecisions">Recent decisions</a></li>
+            <li><a href="#journalists">Journalists and invites</a></li>
+        </ul>
+    </nav>
 
     <?php if ($notice !== ''): ?>
         <div class="notice notice--success" role="status"><?php echo e($notice); ?></div>
@@ -263,6 +310,70 @@ $status_labels = array(
         <?php endif; ?>
 
     <?php endif; ?>
+
+    <section class="review-journalists" id="journalists" aria-labelledby="journalistsHeading">
+        <h2 id="journalistsHeading">Journalists and invites</h2>
+        <p class="review-muted">
+            Invite a journalist to join <?php echo e($organisation_name !== '' ? $organisation_name : 'your organisation'); ?>.
+            They get an email with a link that works once and for <?php echo (int) INVITE_DAYS; ?> days. Their reports then come to
+            <?php echo e($organisation_name !== '' ? $organisation_name : 'your organisation'); ?>&rsquo;s review list.
+        </p>
+
+        <?php if (is_array($invite_result) && count($invite_result) >= 2): ?>
+            <div class="notice notice--<?php echo $invite_result[0] ? 'success' : 'error'; ?>" role="<?php echo $invite_result[0] ? 'status' : 'alert'; ?>"><?php echo e($invite_result[1]); ?></div>
+        <?php endif; ?>
+
+        <form method="POST" action="review.php#journalists" class="review-form review-card" aria-labelledby="inviteFormHeading">
+            <h3 id="inviteFormHeading">Invite a journalist</h3>
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="action" value="invite">
+            <label for="inviteEmail">Their email address</label>
+            <input type="email" id="inviteEmail" name="email" required maxlength="255" autocomplete="off" placeholder="name@example.com" value="<?php echo e($invite_email); ?>">
+            <div class="review-buttons">
+                <button type="submit" class="review-button review-approve">Send invite</button>
+            </div>
+        </form>
+
+        <h3>Journalists of <?php echo e($organisation_name !== '' ? $organisation_name : 'your organisation'); ?> (<?php echo count($journalists); ?>)</h3>
+        <?php if (!$journalists): ?>
+            <p class="review-muted">No journalists have joined yet.</p>
+        <?php else: ?>
+            <ul class="review-activity">
+                <?php foreach ($journalists as $j): ?>
+                    <li><strong><?php echo e($j['fullname']); ?></strong> &middot; <?php echo e($j['email']); ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <h3>Invites</h3>
+        <?php if (!$invites): ?>
+            <p class="review-muted">No invites yet.</p>
+        <?php else: ?>
+            <ul class="review-activity invite-list">
+                <?php
+                $invite_states = array('pending' => 'Waiting', 'joined' => 'Joined', 'withdrawn' => 'Withdrawn', 'expired' => 'Expired');
+                foreach ($invites as $inv): ?>
+                    <li>
+                        <span>
+                            <strong><?php echo e($inv['email']); ?></strong>
+                            &middot; <span class="invite-state invite-state--<?php echo e($inv['state']); ?>"><?php echo e($invite_states[$inv['state']] ?? $inv['state']); ?></span>
+                            &middot; sent <?php echo e(admin_time($inv['created_at'])); ?><?php echo $inv['invited_by_name'] ? ' by ' . e($inv['invited_by_name']) : ''; ?>
+                            <?php if ($inv['state'] === 'pending'): ?>&middot; works until <?php echo e(admin_time($inv['expires_at'])); ?><?php endif; ?>
+                            <?php if ($inv['state'] === 'joined'): ?>&middot; joined <?php echo e(admin_time($inv['used_at'])); ?><?php endif; ?>
+                        </span>
+                        <?php if ($inv['state'] === 'pending'): ?>
+                            <form method="POST" action="review.php#journalists" class="invite-withdraw">
+                                <?php echo csrf_field(); ?>
+                                <input type="hidden" name="action" value="withdraw_invite">
+                                <input type="hidden" name="invite_id" value="<?php echo (int) $inv['id']; ?>">
+                                <button type="submit" class="invite-withdraw__button">Withdraw</button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
 </div>
 
 </main>

@@ -7,6 +7,8 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 require_once __DIR__ . '/../backend/db.php';
 require_once __DIR__ . '/../backend/content.php';
 require_once __DIR__ . '/../backend/mailer.php';
+require_once __DIR__ . '/../backend/invites.php';
+require_once __DIR__ . '/../backend/admin_tools.php';
 
 $message = '';
 $message_type = 'error';
@@ -29,6 +31,26 @@ $registration_escape = static function (string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 
+/*
+ * Registering through an organisation invite (invite.php links here). The email address is
+ * fixed to the invited one, and the new account joins the organisation as a journalist.
+ * Without a valid invite this is the normal open registration.
+ */
+$invite_token = $_GET['invite'] ?? ($_POST['invite'] ?? '');
+$invite_token = is_string($invite_token) ? $invite_token : '';
+$invite = null;
+if ($invite_token !== '') {
+    try {
+        $invite = invite_find($invite_token);
+    } catch (Throwable $error) {
+        error_log('DiSSENT registration: invite lookup failed.');
+    }
+    if (!$invite) {
+        $message = 'This invite link is not valid any more (used, withdrawn or older than ' . INVITE_DAYS . ' days). You can still create an ordinary account, or ask for a new invite.';
+        $invite_token = '';
+    }
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $message = '';
     $message_type = 'error';
@@ -41,7 +63,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $message = 'Your form session could not be verified. Refresh the page and try again.';
     } else {
         $fullname = trim($registration_post_text('fullname'));
-        $email = trim($registration_post_text('email'));
+        $email = $invite ? (string) $invite['email'] : trim($registration_post_text('email'));
         $organisation_choice = trim($registration_post_text('role'));
         list($organisation, $category_error) = category_from_post('role', $registration_categories);
 
@@ -116,7 +138,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         $hashed_password,
                         $organisation
                     );
+                    if ($invite) {
+                        mysqli_begin_transaction($conn);
+                    }
                     mysqli_stmt_execute($stmt);
+
+                    // Invite: the same transaction makes the account a journalist of the
+                    // organisation and uses the invite up (single use).
+                    if ($invite) {
+                        $new_user_id = (int) mysqli_insert_id($conn);
+                        if (!invite_redeem($invite_token, $new_user_id)) {
+                            mysqli_rollback($conn);
+                            throw new RuntimeException('Invite no longer valid.');
+                        }
+                        admin_audit($new_user_id, 'Invite accepted', array(
+                            'organisation_id' => $invite['organisation_id'], 'target_type' => 'invite',
+                            'target_id' => $invite['id'], 'details' => 'new account',
+                        ));
+                        mysqli_commit($conn);
+                    }
                     $registration_created = true;
                 }
             } catch (mysqli_sql_exception $error) {
@@ -130,8 +170,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $message = 'Registration could not be completed. Please try again later.';
                 }
             } catch (Throwable $error) {
+                if ($invite) {
+                    try { mysqli_rollback($conn); } catch (Throwable $ignored) {}
+                }
                 error_log('DiSSENT registration: internal error type ' . get_class($error));
-                $message = 'Registration could not be completed. Please try again later.';
+                $message = $invite && $error->getMessage() === 'Invite no longer valid.'
+                    ? 'This invite link is not valid any more. Please ask for a new invite.'
+                    : 'Registration could not be completed. Please try again later.';
             } finally {
                 if ($check_stmt instanceof mysqli_stmt) {
                     mysqli_stmt_close($check_stmt);
@@ -180,8 +225,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 <main class="auth-section" id="main-content" tabindex="-1" aria-labelledby="register-title">
     <div class="auth-card">
-        <h1 id="register-title">Create an account</h1>
-        <p class="auth-intro">Register to access the DiSSENT media workspace.</p>
+        <h1 id="register-title"><?php echo $invite ? 'Join ' . $registration_escape((string) $invite['organisation_name']) : 'Create an account'; ?></h1>
+        <?php if ($invite): ?>
+            <p class="auth-intro">
+                Create your account to join <?php echo $registration_escape((string) $invite['organisation_name']); ?> as a journalist.
+                Your reports will be reviewed by <?php echo $registration_escape((string) $invite['organisation_name']); ?>&rsquo;s partner admins.
+            </p>
+        <?php else: ?>
+            <p class="auth-intro">Register to access the DiSSENT media workspace.</p>
+        <?php endif; ?>
         <p class="auth-note">All fields are required.</p>
 
         <?php if ($message !== ''): ?>
@@ -202,6 +254,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             data-auth-form
         >
             <?php echo csrf_field(); ?>
+            <?php if ($invite): ?>
+                <input type="hidden" name="invite" value="<?php echo $registration_escape($invite_token); ?>">
+            <?php endif; ?>
 
             <div class="auth-field">
                 <label for="register-fullname">Full name</label>
@@ -232,9 +287,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     autocapitalize="none"
                     spellcheck="false"
                     maxlength="254"
-                    value="<?php echo $registration_escape($email); ?>"
+                    value="<?php echo $registration_escape($invite ? (string) $invite['email'] : $email); ?>"
+                    <?php echo $invite ? 'readonly aria-describedby="register-email-invite"' : ''; ?>
                     required
                 >
+                <?php if ($invite): ?>
+                    <small id="register-email-invite" class="auth-help">The invite is for this email address.</small>
+                <?php endif; ?>
             </div>
 
             <div class="auth-field">

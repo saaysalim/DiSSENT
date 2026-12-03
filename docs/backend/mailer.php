@@ -300,3 +300,26 @@ function send_contact_admin_email($name, $email, $subject)
 
     return send_app_email($to, 'New contact message on DiSSENT', $content['html'], $content['text'], 'contact notification');
 }
+
+
+// "You are invited to join <organisation> on DiSSENT" (partner review workflow, step 4).
+// The link works once and for 7 days (backend/invites.php).
+function send_invite_email($email, $organisation_name, $inviter_name, $invite_link)
+{
+    $organisation_name = trim((string) $organisation_name) !== '' ? trim((string) $organisation_name) : 'a partner organisation';
+    $inviter = trim((string) $inviter_name) !== '' ? trim((string) $inviter_name) : 'A partner administrator';
+
+    $content = email_layout(
+        'Join ' . $organisation_name . ' on DiSSENT',
+        array(
+            $inviter . ' from ' . $organisation_name . ' invited you to join ' . $organisation_name . ' on DiSSENT as a journalist.',
+            'Your reports will then be reviewed by ' . $organisation_name . '\'s partner administrators before they are published.',
+            'Press the button below to accept. If you do not have a DiSSENT account yet, you can create one with this email address. The link works once and for the next 7 days.',
+        ),
+        'Accept the invite',
+        $invite_link,
+        'If you were not expecting this invite, you can ignore this email. Nothing changes until you accept it.'
+    );
+
+    return send_app_email($email, 'Invite to join ' . $organisation_name . ' on DiSSENT', $content['html'], $content['text'], 'invite');
+}

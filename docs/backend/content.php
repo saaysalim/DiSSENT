@@ -1538,6 +1538,10 @@ function faq_items()
                     'a' => 'A partner admin (a reviewer from a partner organisation such as MiCT or ECHO) reads your report and makes one decision. If you joined an organisation through an invite, your report goes to the partner admins of that organisation; otherwise it goes to a shared list that the partner admins of every organisation can see. You can see the status under "My reports": "Pending review" means it is waiting for a partner admin. "Approved" means it is published in the Media Centre and sent to the verification service. "Rejected" means it is not published; the reason is shown under the report. Older reports may show "Legacy verification status".',
                 ),
                 array(
+                    'q' => 'How do I join a partner organisation such as MiCT or ECHO?',
+                    'a' => 'A partner admin of the organisation invites you by email. Open the link in the invite ("Accept the invite"). If you have no DiSSENT account yet, create one there: the email address is fixed to the invited one. If you already have an account with that email address, log in first and then open the link again, and press "Join". The link works once and for 7 days. After joining, your reports go to that organisation\'s partner admins for review.',
+                ),
+                array(
                     'q' => 'Who reviews my report, and how?',
                     'a' => 'On the Review page, the partner admin opens "Read report and decide" and can open the report and its document. They then press "Approve and publish" or "Reject report". A reason is required to reject, and the journalist sees it. Each report gets one decision by a person, never automatically, and every decision is saved in an activity log (who, when, decision and reason). Partner admins cannot decide their own reports.',
                 ),

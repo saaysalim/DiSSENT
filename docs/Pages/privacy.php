@@ -55,6 +55,7 @@ require_once __DIR__ . '/../backend/content.php';
             <li><strong>Contacts:</strong> who you are connected with in Messaging, and the message requests you sent or received with the answer (accepted, declined or blocked). For the request limits, each request is recorded with a hash of the email address you typed, not the address itself; these records are deleted after 8 days.</li>
             <li><strong>Contact form:</strong> your name, email address, subject and message.</li>
             <li><strong>Security records:</strong> failed logins and password-reset requests are stored as a hash of the email address plus the IP address, and deleted after one day. Reset links are sent straight away, stored only as a hash, and work for 60 minutes.</li>
+            <li><strong>Organisation invites:</strong> if a partner organisation invites you, the email address it was sent to, who sent it, when, and when you accepted it. The link itself is only in the email; DiSSENT keeps a hash of it.</li>
             <li><strong>Administrator log:</strong> every decision about a report or a held message (who decided, when, and why).</li>
         </ul>
     </section>
@@ -87,7 +88,7 @@ require_once __DIR__ . '/../backend/content.php';
         <ul>
             <li><strong>Everyone:</strong> approved reports in the Media Centre, with your name and professional category. Your PDF is never public.</li>
             <li><strong>Other members:</strong> only your contacts (people who accepted your message request, or whose request you accepted) see your name and professional category in Messaging, and the messages you send them. A person you send a message request to sees your name, professional category and first message. Your email address is never shown to other members, and there is no list of members to browse.</li>
-            <li><strong>Partner admins</strong> (reviewers from partner organisations such as MiCT or ECHO): the reports in their review list (their organisation&rsquo;s journalists and members who are not in an organisation) and their PDFs.</li>
+            <li><strong>Partner admins</strong> (reviewers from partner organisations such as MiCT or ECHO): the reports in their review list (their organisation&rsquo;s journalists and members who are not in an organisation) and their PDFs, and the names and email addresses of their own organisation&rsquo;s journalists and the invites they sent.</li>
             <li><strong>The super admin</strong> (runs the site): messages held for review and their files, and Contact form messages. The super admin does not review reports.</li>
             <li><strong>People who run the server</strong> could technically read the database, including message text, which is not stored encrypted.</li>
         </ul>
