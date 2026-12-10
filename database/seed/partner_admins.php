@@ -40,7 +40,7 @@ require_once '/var/www/html/backend/organisations.php';
 foreach ($accounts as $slug => $account) {
     $stmt = mysqli_prepare($conn, 'SELECT id FROM organisations WHERE slug = ?');
     if (!$stmt) {
-        fwrite(STDERR, "Run the migration 2026-12-01_partner_review.sql first.
+        fwrite(fopen('php://stderr', 'w'), "Run the migration 2026-12-01_partner_review.sql first.
 ");
         exit(1);
     }
@@ -50,7 +50,7 @@ foreach ($accounts as $slug => $account) {
     mysqli_stmt_close($stmt);
 
     if ($organisation_id === 0) {
-        fwrite(STDERR, "Organisation '$slug' not found.
+        fwrite(fopen('php://stderr', 'w'), "Organisation '$slug' not found.
 ");
         continue;
     }
