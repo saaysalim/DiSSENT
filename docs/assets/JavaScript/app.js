@@ -268,9 +268,9 @@
         );
     }
 
-    // "Back to top" (footer.php, long pages only): appears after about one and a
-    // half screens of scrolling, scrolls to the top and moves the keyboard focus to
-    // the page heading so keyboard and screen-reader users start again from the top.
+    // "Back to top" (footer.php, every page): a round button that appears after about one
+    // screen of scrolling, scrolls to the top and moves the keyboard focus to the page
+    // heading so keyboard and screen-reader users start again from the top.
     function initialiseBackToTop() {
         var button = document.getElementById("backToTop");
 
@@ -285,8 +285,45 @@
 
         button.classList.add("is-floating");
 
+        // Things the button must never cover: text, links, form fields, pictures.
+        var CONTENT = "p,li,dt,dd,h1,h2,h3,h4,h5,h6,a,button,input,textarea,select,label,summary,td,th,img,svg,blockquote,pre,code,figcaption,small,strong,span";
+        var lastY = window.scrollY;
+        var shownUntil = 0;   // after scrolling up, it may show for a moment even over text
+        var timer = null;
+
+        // True when something readable or clickable is under the button's spot.
+        function coversContent() {
+            var box = button.getBoundingClientRect();
+            var points = [
+                [box.left + box.width / 2, box.top + box.height / 2],
+                [box.left + 4, box.top + 4], [box.right - 4, box.top + 4],
+                [box.left + 4, box.bottom - 4], [box.right - 4, box.bottom - 4]
+            ];
+            for (var i = 0; i < points.length; i++) {
+                var stack = document.elementsFromPoint(points[i][0], points[i][1]);
+                for (var j = 0; j < stack.length; j++) {
+                    var el = stack[j];
+                    if (el === button || button.contains(el)) {
+                        continue;
+                    }
+                    if (el.matches(CONTENT) && el.closest("#helpLauncher,#helpPanel") === null) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         function update() {
-            button.classList.toggle("is-visible", window.scrollY > window.innerHeight * 1.5);
+            var y = window.scrollY;
+            if (y < lastY - 4) {
+                shownUntil = Date.now() + 2500;   // scrolling up: the reader may want to go back
+            }
+            lastY = y;
+
+            var far = y > window.innerHeight;   // about one screen down
+            var visible = far && (document.activeElement === button || Date.now() < shownUntil || !coversContent());
+            button.classList.toggle("is-visible", visible);
 
             // Over the dark footer: switch to white with navy text so it stays visible.
             if (footer) {
@@ -294,10 +331,18 @@
                 var middle = box.top + box.height / 2;
                 button.classList.toggle("is-over-dark", footer.getBoundingClientRect().top < middle);
             }
+
+            // Check again when the "scrolled up" moment ends.
+            clearTimeout(timer);
+            if (Date.now() < shownUntil) {
+                timer = setTimeout(update, shownUntil - Date.now() + 50);
+            }
         }
 
         window.addEventListener("scroll", update, { passive: true });
         window.addEventListener("resize", update, { passive: true });
+        button.addEventListener("focus", update);
+        button.addEventListener("blur", update);
         update();
 
         button.addEventListener("click", function (event) {

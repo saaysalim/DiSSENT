@@ -94,7 +94,7 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
     <title>Dashboard - DiSSENT</title>
     <meta name="description" content="Your DiSSENT dashboard: site numbers, your reports, your messages and quick links.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=8">
+    <link rel="stylesheet" href="../assets/css/base.css?v=9">
     <link rel="stylesheet" href="../assets/css/dashboard.css?v=3">
 </head>
 

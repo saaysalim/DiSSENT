@@ -885,27 +885,34 @@ footer p {
     }
 }
 
-/* "BACK TO TOP" (footer.php, long pages only) */
+/* "BACK TO TOP" (plan phase 5, 10/12/2026): a small round button with an up arrow, on every page.
+   Bottom-right (bottom-left in right-to-left languages, through inset-inline-end); it appears
+   after about one screen of scrolling (app.js). The footer has extra room at the bottom, so at
+   the end of a page it never covers the footer links; "Need help?" sits in the other corner. */
 
 .back-to-top {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: fit-content;
-    min-width: 44px;
-    min-height: 44px;
+    width: 44px;
+    height: 44px;
     margin: 24px auto;
-    padding: 10px 18px;
-    border-radius: 999px;
+    padding: 0;
+    border-radius: 50%;
     background: var(--primary-color);
     color: #fff;
-    font-weight: 700;
     text-decoration: none;
+}
+
+.back-to-top svg {
+    display: block;
+    width: 22px;
+    height: 22px;
 }
 
 .back-to-top.is-floating {
     position: fixed;
-    right: 16px;
+    inset-inline-end: 16px;
     bottom: 16px;
     z-index: 50;
     margin: 0;
@@ -1476,7 +1483,7 @@ main h1:focus {
 
 .help-launcher {
     position: fixed;
-    left: 16px;
+    inset-inline-start: 16px;   /* bottom-left; bottom-right in right-to-left languages */
     bottom: 16px;
     z-index: 55;
     display: inline-flex;
@@ -1517,7 +1524,7 @@ main h1:focus {
 
 .help-panel {
     position: fixed;
-    left: 16px;
+    inset-inline-start: 16px;
     bottom: 72px;
     z-index: 60;
     display: grid;

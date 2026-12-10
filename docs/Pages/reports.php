@@ -683,7 +683,7 @@ try {
     <title>Reports - DiSSENT</title>
     <meta name="description" content="Submit a report with an optional PDF and follow its editorial review status.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=8">
+    <link rel="stylesheet" href="../assets/css/base.css?v=9">
     <link rel="stylesheet" href="../assets/css/reports.css?v=6">
 </head>
 <body>

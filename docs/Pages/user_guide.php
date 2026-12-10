@@ -133,7 +133,7 @@ $guide = array(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User guide - DiSSENT</title>
     <meta name="description" content="Step-by-step help for DiSSENT: creating an account, reports, messages, verification and settings.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=8">
+    <link rel="stylesheet" href="../assets/css/base.css?v=9">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>

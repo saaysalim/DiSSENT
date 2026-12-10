@@ -5,6 +5,14 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
+## Plan phase 5 – Round "Back to top" button (10/12/2026)
+
+Only CSS and JavaScript (`docs/assets/css/base.css`, `docs/assets/JavaScript/app.js`,
+`docs/includes/footer.php`). No migration, no new settings, no container changes. Browsers load the
+new files by themselves (the version numbers in the page links changed).
+
+---
+
 ## Plan phase 2 – Help page and help assistant (10/12/2026)
 
 **1. Run the migration** (safe to run twice):

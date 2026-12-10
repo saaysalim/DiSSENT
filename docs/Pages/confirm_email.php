@@ -62,7 +62,7 @@ if ($state === 'no_token' && $account && $account['email_confirmed']) {
     <meta name="referrer" content="no-referrer">
     <title>Confirm your email - DiSSENT</title>
     <meta name="description" content="Confirm the email address of your DiSSENT account.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=8">
+    <link rel="stylesheet" href="../assets/css/base.css?v=9">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
 </head>
 <body>

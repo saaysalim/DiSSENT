@@ -56,7 +56,7 @@ $show_form = !$load_failed && $role === 'user' && !empty($account['email_confirm
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Apply for verification - DiSSENT</title>
     <meta name="description" content="Independent journalists can ask the DiSSENT team to verify their account.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=8">
+    <link rel="stylesheet" href="../assets/css/base.css?v=9">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
 </head>
 <body>

@@ -172,7 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Contact Us - DiSSENT</title>
     <meta name="description" content="Contact the DiSSENT team about the platform, collaboration or a technical problem.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=8">
+    <link rel="stylesheet" href="../assets/css/base.css?v=9">
     <link rel="stylesheet" href="../assets/css/contact_us.css">
 </head>
 

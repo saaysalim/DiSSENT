@@ -1,15 +1,14 @@
 <?php
-/* "Back to top" on long pages only (not Messaging, which scrolls inside its own box,
-   and not short pages such as Login or Register). Without JavaScript it is a normal
-   link; with JavaScript it floats in the corner after about 1.5 screens of scrolling
-   (assets/JavaScript/app.js). */
-$dissent_long_pages = array(
-    'help.php', 'user_guide.php', 'terms.php', 'privacy.php', 'about.php',
-    'media_center.php', 'verification.php', 'reports.php', 'dashboard.php', 'admin.php'
-);
-if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), $dissent_long_pages, true)): ?>
-<a href="#main-content" class="back-to-top" id="backToTop">Back to top</a>
-<?php endif; ?>
+/* "Back to top" (plan phase 5): a small round button with an up arrow on every page. It only
+   appears after about one screen of scrolling, so short pages never show it. Without
+   JavaScript it is a normal link at the end of the page (assets/JavaScript/app.js). */
+?>
+<a href="#main-content" class="back-to-top" id="backToTop" aria-label="Back to top" title="Back to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M12 19V5"></path>
+        <path d="M5 12l7-7 7 7"></path>
+    </svg>
+</a>
 
 <?php
 /* "Need help?" (plan phase 2): opens the help assistant on every page. On the Help page it
@@ -46,5 +45,5 @@ $dissent_on_help = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'help.php';
     <p>&copy; <?php echo date("Y"); ?> DiSSENT. All rights reserved.</p>
 </footer>
 
-<script src="../assets/JavaScript/app.js?v=5"></script>
+<script src="../assets/JavaScript/app.js?v=6"></script>
 <script src="../assets/JavaScript/help.js?v=1"></script>
