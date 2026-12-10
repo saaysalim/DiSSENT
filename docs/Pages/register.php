@@ -19,7 +19,7 @@ require_once __DIR__ . '/../backend/email_confirm.php';
  *  - at most REGISTRATIONS_PER_IP_PER_HOUR registrations an hour from one IP address
  *    (auth_attempts, kind 'register'). Registrations through an invite link do not count.
  */
-const REGISTRATIONS_PER_IP_PER_HOUR = 5;
+const REGISTRATIONS_PER_IP_PER_HOUR = 20;   // workshops and NGO offices often share one connection
 const REGISTER_MIN_SECONDS = 3;
 
 $registration_new_check = static function () {
@@ -285,7 +285,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create an account - DiSSENT</title>
     <meta name="description" content="Create a free DiSSENT account to submit reports, message other journalists and follow editorial review.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/base.css?v=7">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>
 </head>

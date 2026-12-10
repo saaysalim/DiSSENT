@@ -1057,8 +1057,11 @@ function get_publications($search = "", $show_all_statuses = false)
         SELECT
             r.id, r.title, r.category, r.description,
             r.location, r.evidence, r.status, r.created_at,
-            u.fullname,
-            IF(u.role = 'independent_journalist', 'Independent', u.organisation) AS organisation,
+            IF(r.show_author_name = 1, u.fullname, 'DiSSENT contributor') AS fullname,
+            CASE WHEN o.id IS NOT NULL THEN o.name
+                 WHEN u.role = 'independent_journalist' THEN 'Independent'
+                 WHEN r.show_author_name = 1 THEN u.organisation
+                 ELSE NULL END AS organisation,
             (
                 SELECT vc.block_hash
                 FROM verification_chain vc
@@ -1068,7 +1071,10 @@ function get_publications($search = "", $show_all_statuses = false)
             ) AS block_hash
         FROM reports r
         JOIN users u ON r.user_id = u.id
+        LEFT JOIN organisations o ON o.id = r.organisation_id
     ";
+    // Byline and search follow "Show my name publicly" (plan phase 1): an author who
+    // hides their name is "DiSSENT contributor" and cannot be found by their name.
 
     $conditions = array();
 
@@ -1085,7 +1091,7 @@ function get_publications($search = "", $show_all_statuses = false)
                 r.title LIKE ?
                 OR r.description LIKE ?
                 OR r.category LIKE ?
-                OR u.fullname LIKE ?
+                OR (r.show_author_name = 1 AND u.fullname LIKE ?)
             )
         ";
     }
@@ -1307,7 +1313,8 @@ function get_verification_history($limit = 10)
 
     return db_rows("
         SELECT
-            r.id, r.title, r.category, r.status, u.fullname,
+            r.id, r.title, r.category, r.status,
+            IF(r.show_author_name = 1, u.fullname, 'DiSSENT contributor') AS fullname,
             vc.block_hash, vc.created_at AS verified_at
         FROM verification_chain vc
         JOIN reports r ON vc.report_id = r.id
@@ -1369,7 +1376,7 @@ function find_verified_report($query)
             r.description, r.location,
             '' AS evidence,
             r.status, r.created_at,
-            u.fullname,
+            IF(r.show_author_name = 1, u.fullname, 'DiSSENT contributor') AS fullname,
             vc.block_hash, vc.prev_hash, vc.data_hash,
             vc.created_at AS verified_at
         FROM reports r
@@ -1457,8 +1464,13 @@ function faq_items()
                 ),
                 array(
                     'q' => 'Do I need an account?',
-                    'a' => 'No account is needed to read the Home, About, Media Centre, Verification, FAQ and Contact pages. You need an account to submit reports, send messages, and use the Dashboard, Profile and Settings pages.',
+                    'a' => 'No account is needed to read the Home, About, Media Centre, Publications, Verification, FAQ and Contact pages. You need an account to submit reports, send messages, and use the Dashboard, Profile and Settings pages.',
                     'links' => array('register.php' => 'Create an account'),
+                ),
+                array(
+                    'q' => 'Where can I read published reports?',
+                    'a' => 'Open Publications in the menu (no account needed). It lists every approved report, newest first, 10 per page, with the byline, organisation, approval date and a short summary. Filter by organisation, or type a word in "Search publications" at the top of any page. "Read report" opens the whole report as an article, with its PDF if the author chose to publish it, and "Verified on the blockchain" when its fingerprint is recorded. The fingerprint shows that the text was not changed after approval; it does not prove that the report is true.',
+                    'links' => array('publications.php' => 'Open Publications'),
                 ),
                 array(
                     'q' => 'How do I find my way around on a phone or tablet?',
@@ -1500,7 +1512,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'What is the quick check on the Register page?',
-                    'a' => 'A small sum, such as "What is 4 + 7?", that you answer in numbers. It stops automated programs from creating accounts. It is checked on DiSSENT\'s own server; no outside service such as Google reCAPTCHA is used. If the answer is wrong, the page shows a new sum. To stop mass sign-ups, at most 5 accounts an hour can be registered from one internet connection; if you see "Too many accounts were registered", wait an hour and try again.',
+                    'a' => 'A small sum, such as "What is 4 + 7?", that you answer in numbers. It stops automated programs from creating accounts. It is checked on DiSSENT\'s own server; no outside service such as Google reCAPTCHA is used. If the answer is wrong, the page shows a new sum. To stop mass sign-ups, at most 20 accounts an hour can be registered from one internet connection; if you see "Too many accounts were registered", wait an hour and try again.',
                 ),
                 array(
                     'q' => 'What is a professional category?',
@@ -1562,7 +1574,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'What can I upload?',
-                    'a' => 'You can attach one PDF file per report, up to 5 MB. The site checks that the file really is a PDF and tells you exactly what is wrong if it is not accepted (for example "not a PDF" or "larger than 5 MB"). The document is stored outside the public website: only you and administrators can download it, and approving the report does not make the document public. For the Evidence link, use a normal web address without passwords or private access tokens.',
+                    'a' => 'You can attach one PDF file per report, up to 5 MB. The site checks that the file really is a PDF and tells you exactly what is wrong if it is not accepted (for example "not a PDF" or "larger than 5 MB"). The document is stored outside the public website. Before a decision only you and the partner admins who review your report can open it. If the report is approved and you ticked "Publish my PDF with the report", anyone can read and download it on the page of the report. Hidden details in the file (the author name in its properties, the software used and dates) are removed automatically when you send it; if that is not possible, the PDF is never published and you see a message. The text and pictures inside the PDF stay as they are, so check them before you upload it. For the Evidence link, use a normal web address without passwords or private access tokens.',
                 ),
                 array(
                     'q' => 'What happens after I submit?',
@@ -1686,7 +1698,7 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'Who can see my reports?',
-                    'a' => 'Before a decision, only you and the partner admins who review it can see your report. When it is approved, it is published in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link, and your name and professional category. Your uploaded PDF is never public: only you and the partner admins who review your report can download it.',
+                    'a' => 'Before a decision, only you and the partner admins who review it can see your report. When it is approved, it is published on the Publications page and in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link and the approval date. Your name (and professional category) is shown only if you ticked "Show my name publicly"; otherwise the byline is "DiSSENT contributor", and nobody can find the report by searching your name. Your PDF is published with the report only if you ticked "Publish my PDF with the report" (for reports sent before 10/12/2026 it stays private unless you tick it). You can change both under "My reports" at any time.',
                 ),
                 array(
                     'q' => 'Who can see my name?',

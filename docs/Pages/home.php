@@ -20,7 +20,7 @@ $is_logged_in = isset($_SESSION['user_id']);
 
     <title>DiSSENT - Cross-border Exile Journalist Collaboration Platform</title>
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/base.css?v=7">
     <link rel="stylesheet" href="../assets/css/home.css?v=2">
 </head>
 
@@ -53,6 +53,10 @@ $is_logged_in = isset($_SESSION['user_id']);
                         Create an account
                     </a>
                 <?php endif; ?>
+
+                <a href="publications.php" class="btn-secondary">
+                    Read publications
+                </a>
 
                 <a href="about.php" class="btn-secondary">
                     Learn More
@@ -169,6 +173,7 @@ $is_logged_in = isset($_SESSION['user_id']);
             <?php else: ?>
                 <a href="register.php" class="btn-primary">Create an account</a>
             <?php endif; ?>
+            <a href="publications.php" class="btn-secondary">Read publications</a>
         </div>
     </section>
 

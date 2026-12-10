@@ -8,6 +8,8 @@ require_once __DIR__ . '/../backend/content.php';
 
 require_login();
 require_once __DIR__ . '/../backend/report_check.php';
+require_once __DIR__ . '/../backend/admin_tools.php';   // admin_time(): DD/MM/YYYY HH:MM UTC
+require_once __DIR__ . '/../backend/pdf_clean.php';     // removes PDF metadata
 
 $user_id = (int) $_SESSION['user_id'];
 $max_document_size = 5 * 1024 * 1024;
@@ -228,6 +230,9 @@ $form = array(
     'location' => '',
     'evidence' => ''
 );
+// Publishing choices on the form: name hidden by default, PDF published by default.
+$form_show_name = 0;
+$form_pdf_public = 1;
 
 /*
  * An owner or admin can open a single report:
@@ -256,7 +261,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /*
      * PHP may discard the entire request when post_max_size is exceeded.
      */
-    if (empty($_POST) && empty($_FILES)) {
+    if (($_POST['action'] ?? '') === 'publish_settings') {
+        /*
+         * "Show my name publicly" and "Publish my PDF" for one of the author's own reports
+         * (plan phase 1). Takes effect at once, also for reports that are already published.
+         */
+        verify_csrf();
+        $settings_id = filter_var($_POST['report_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+        $show_name = ($_POST['show_author_name'] ?? '') === '1' ? 1 : 0;
+        $pdf_public = ($_POST['pdf_public'] ?? '') === '1' ? 1 : 0;
+        try {
+            $found = false;
+            if ($settings_id) {
+                // Only the author's own report.
+                $stmt = $report_query('SELECT id FROM reports WHERE id = ? AND user_id = ?', 'ii', array($settings_id, $user_id));
+                $found = (bool) mysqli_fetch_row(mysqli_stmt_get_result($stmt));
+                mysqli_stmt_close($stmt);
+            }
+            $pdf_failed = false;
+            if ($found) {
+                mysqli_stmt_close($report_query(
+                    'UPDATE reports SET show_author_name = ?, pdf_public = ? WHERE id = ? AND user_id = ?',
+                    'iiii',
+                    array($show_name, $pdf_public, $settings_id, $user_id)
+                ));
+                // Older uploads are cleaned when the author chooses to publish the PDF.
+                if ($pdf_public === 1 && report_pdf_clean($settings_id) === 'failed') {
+                    $pdf_public = 0;
+                    $pdf_failed = true;
+                }
+            }
+            $_SESSION['report_success'] = $found
+                ? 'Saved for report #' . (int) $settings_id . ': your name is ' . ($show_name ? 'shown' : 'hidden (byline "DiSSENT contributor")')
+                    . ' and the PDF is ' . ($pdf_public ? 'published with the report' : 'not public') . ' once it is approved.'
+                    . ($pdf_failed ? ' ' . PDF_CLEAN_FAILED_MESSAGE : '')
+                : 'This report could not be found.';
+        } catch (Throwable $exception) {
+            error_log('DiSSENT: publish settings not saved for report ' . (int) $settings_id);
+            $_SESSION['report_success'] = 'Your choice could not be saved. Please try again.';
+        }
+        header('Location: reports.php#report-' . (int) $settings_id, true, 303);
+        exit();
+    } elseif (empty($_POST) && empty($_FILES)) {
         $errors[] =
             'The upload was larger than the server allows (8 MB for the whole form). '
             . 'Choose a PDF of up to 5 MB and try again.';
@@ -273,6 +319,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? trim($input)
                 : '';
         }
+        $form_show_name = ($_POST['show_author_name'] ?? '') === '1' ? 1 : 0;
+        $form_pdf_public = ($_POST['pdf_public'] ?? '') === '1' ? 1 : 0;
 
         // Category: one of report_categories(), or "Other" with the person's own words.
         $category_choice = $form['category'];
@@ -465,14 +513,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  * Review list: the author's partner organisation (journalists and partner
                  * admins), otherwise NULL = the shared queue that every partner admin sees.
                  */
+                // "Show my name publicly" (default off) and "Publish my PDF" (plan phase 1).
                 $stmt = $report_query(
                     "INSERT INTO reports
                         (user_id, title, category, description,
-                        location, evidence, status, organisation_id)
+                        location, evidence, status, organisation_id, show_author_name, pdf_public)
                     SELECT ?, ?, ?, ?, ?, ?, 'Pending',
                         (SELECT IF(u.role IN ('journalist', 'partner_admin'), u.organisation_id, NULL)
-                         FROM users u WHERE u.id = ?)",
-                    'isssssi',
+                         FROM users u WHERE u.id = ?), ?, ?",
+                    'isssssiii',
                     array(
                         $user_id,
                         $form['title'],
@@ -480,7 +529,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $form['description'],
                         $form['location'],
                         $form['evidence'],
-                        $user_id
+                        $user_id,
+                        $form_show_name,
+                        $form_pdf_public
                     )
                 );
 
@@ -510,6 +561,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $transaction_started = false;
 
+                // Remove the PDF's metadata (author name, software, dates) straight away.
+                $pdf_clean_result = $has_document ? report_pdf_clean($report_id) : 'none';
+
                 /*
                  * Automatic check (AI when AI_ENABLED=1, otherwise the rules), after the report
                  * is saved. It never approves or rejects: a partner admin always decides.
@@ -528,7 +582,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . ' has been submitted and is pending review.'
                     . ($report_check['flagged']
                         ? ' An automatic check found details that need a closer look, so it will get extra review. A partner admin reads every report and decides.'
-                        : '');
+                        : '')
+                    . ($pdf_clean_result === 'failed' ? ' ' . PDF_CLEAN_FAILED_MESSAGE : '');
 
                 header('Location: reports.php', true, 303);
                 exit();
@@ -565,10 +620,10 @@ try {
     $sql =
         "SELECT r.id, r.title, r.category, r.description,
                 r.location, r.evidence, r.status, r.created_at,
-                r.rejection_reason,
+                r.rejection_reason, r.user_id, r.show_author_name, r.pdf_public,
                 d.id AS document_id,
                 d.original_name AS document_name,
-                d.file_size AS document_size
+                d.file_size AS document_size, d.cleaned_at AS document_cleaned_at, d.clean_failed AS document_clean_failed
         FROM reports r
         LEFT JOIN report_documents d ON d.report_id = r.id";
 
@@ -628,8 +683,8 @@ try {
     <title>Reports - DiSSENT</title>
     <meta name="description" content="Submit a report with an optional PDF and follow its editorial review status.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=6">
-    <link rel="stylesheet" href="../assets/css/reports.css?v=3">
+    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/reports.css?v=6">
 </head>
 <body>
 
@@ -765,11 +820,25 @@ try {
                             aria-describedby="documentHelp"
                         >
                         <small id="documentHelp" class="report-help">
-                            One PDF, up to 5 MB. Only you and the partner admins
-                            who review your report can download it.
-                            Approval does not make the document public.
+                            One PDF, up to 5 MB. Before a decision, only you and the
+                            partner admins who review your report can open it.
                         </small>
                     </div>
+
+                    <fieldset class="report-publish-choices">
+                        <legend>If your report is approved and published</legend>
+                        <label class="report-check">
+                            <input type="checkbox" name="show_author_name" value="1"<?php echo $form_show_name ? ' checked' : ''; ?>>
+                            <span>Show my name publicly</span>
+                        </label>
+                        <small class="report-help">Off: the byline says &ldquo;DiSSENT contributor&rdquo; instead of your name.</small>
+                        <label class="report-check">
+                            <input type="checkbox" name="pdf_public" value="1"<?php echo $form_pdf_public ? ' checked' : ''; ?>>
+                            <span>Publish my PDF with the report</span>
+                        </label>
+                        <small class="report-help">Anyone can then read and download it. Hidden details in the file (such as the author name in its properties, the software and dates) are removed automatically when you send it. The text and pictures inside the PDF stay as they are, so check them first.</small>
+                        <small class="report-help">You can change both later under &ldquo;My reports&rdquo;.</small>
+                    </fieldset>
 
                     <button type="submit" class="report-submit">
                         Submit for review
@@ -852,7 +921,7 @@ try {
                         in_array($scheme, array('http', 'https'), true);
                     ?>
 
-                    <article class="report-card">
+                    <article class="report-card" id="report-<?php echo (int) $row['id']; ?>">
                         <div class="report-card-heading">
                             <h3><?php echo e($row['title']); ?></h3>
                             <span class="report-status <?php echo e($status_class); ?>" title="<?php echo e($status_help); ?>">
@@ -921,11 +990,40 @@ try {
                             <?php endif; ?>
 
                             <dt>Submitted</dt>
-                            <dd><?php echo e($row['created_at']); ?></dd>
+                            <dd><?php echo e(admin_time($row['created_at'])); ?></dd>
                         </dl>
+
+                        <?php if ((int) $row['user_id'] === $user_id): ?>
+                            <!-- The author's publishing choices (plan phase 1). -->
+                            <form method="POST" action="reports.php" class="report-publish-choices report-publish-choices--saved">
+                                <?php echo csrf_field(); ?>
+                                <input type="hidden" name="action" value="publish_settings">
+                                <input type="hidden" name="report_id" value="<?php echo (int) $row['id']; ?>">
+                                <p class="report-publish-choices__title"><?php echo $status_key === 'approved' ? 'On the published report' : 'If this report is published'; ?></p>
+                                <label class="report-check">
+                                    <input type="checkbox" name="show_author_name" value="1"<?php echo (int) $row['show_author_name'] === 1 ? ' checked' : ''; ?>>
+                                    <span>Show my name publicly</span>
+                                </label>
+                                <?php if ($row['document_id'] !== null && (int) $row['document_clean_failed'] === 1): ?>
+                                    <input type="hidden" name="pdf_public" value="0">
+                                    <p class="report-help report-pdf-failed" role="note"><?php echo e(PDF_CLEAN_FAILED_MESSAGE); ?></p>
+                                <?php elseif ($row['document_id'] !== null): ?>
+                                    <label class="report-check">
+                                        <input type="checkbox" name="pdf_public" value="1"<?php echo (int) $row['pdf_public'] === 1 ? ' checked' : ''; ?>>
+                                        <span>Publish my PDF with the report</span>
+                                    </label>
+                                    <small class="report-help"><?php echo $row['document_cleaned_at'] !== null ? 'Hidden details (author name, software, dates) were removed from this PDF.' : 'Hidden details are removed from the PDF before it is published.'; ?></small>
+                                <?php else: ?>
+                                    <input type="hidden" name="pdf_public" value="<?php echo (int) $row['pdf_public'] === 1 ? '1' : '0'; ?>">
+                                <?php endif; ?>
+                                <button type="submit" class="btn-secondary">Save</button>
+                            </form>
+                        <?php endif; ?>
 
                         <?php if ($status_key === 'approved'): ?>
                             <p class="report-navigation">
+                                <a href="publication.php?id=<?php echo (int) $row['id']; ?>">Read the published report</a>
+                                &middot;
                                 <a href="verification.php?report_id=<?php echo (int) $row['id']; ?>">
                                     View verification record
                                 </a>

@@ -1,0 +1,330 @@
+/* Publications list and article (plan phase 1, 10/12/2026). Colours from base.css. */
+
+.publications-page {
+    width: 100%;
+    max-width: 60rem;
+    min-width: 0;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem) 3rem;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Search and filter ---------- */
+
+.publications-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    background: var(--card-color);
+}
+
+.publications-filter__field {
+    display: grid;
+    gap: 0.35rem;
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.publications-filter label {
+    color: var(--primary-color);
+    font-weight: 650;
+}
+
+.publications-filter input,
+.publications-filter select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--field-border);
+    border-radius: var(--field-radius);
+    background: #fff;
+    color: var(--text-color);
+    font: inherit;
+}
+
+.publications-filter input:focus,
+.publications-filter select:focus {
+    outline: 3px solid var(--field-focus);
+    outline-offset: 1px;
+}
+
+.publications-filter__clear {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    color: var(--secondary-color);
+    font-weight: 600;
+}
+
+/* ---------- List ---------- */
+
+.publications-count {
+    margin: 1.75rem 0 1rem;
+    color: var(--primary-color);
+    font-size: 1.15rem;
+}
+
+.publication-list {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The whole card opens the report: the title link covers the card (bug fix 10/12/2026). */
+.publication-card article {
+    position: relative;
+    cursor: pointer;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    background: var(--card-color);
+    box-shadow: var(--card-shadow);
+}
+
+.publication-card h3 {
+    margin: 0 0 0.15rem;
+    font-size: 1.25rem;
+    line-height: 1.35;
+}
+
+.publication-card h3 a {
+    display: block;
+    min-height: 44px;   /* at least 44px to tap */
+    padding: 0.5rem 0;
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.publication-card h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.publication-card h3 a:hover,
+.publication-card h3 a:focus-visible {
+    text-decoration: underline;
+}
+
+.publication-card h3 a:focus-visible {
+    outline: none;
+}
+
+.publication-card article:focus-within {
+    outline: 3px solid var(--field-focus);
+    outline-offset: 2px;
+}
+
+.publication-card article:hover {
+    border-color: #b3c0d4;
+}
+
+.publication-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0;
+    margin: 0 0 0.75rem;
+    color: var(--muted-text);
+    font-size: 0.92rem;
+}
+
+.publication-meta span + span::before {
+    content: "\00B7";
+    padding: 0 0.5rem;
+}
+
+.publication-summary {
+    margin: 0 0 0.75rem;
+    color: var(--text-color);
+    line-height: 1.65;
+}
+
+.publication-read {
+    position: relative;   /* above the card-wide title link */
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--secondary-color);
+    font-weight: 700;
+}
+
+.publication-empty {
+    padding: 1.5rem;
+    border: 1px dashed var(--card-border);
+    border-radius: var(--card-radius);
+    background: var(--card-color);
+    color: var(--muted-text);
+}
+
+.publication-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    color: var(--muted-text);
+}
+
+.publication-pages a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: var(--card-color);
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* ---------- Article ---------- */
+
+.publication-back {
+    margin: 0 0 1rem;
+}
+
+.publication-back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--secondary-color);
+    font-weight: 600;
+}
+
+.publication-article,
+.publication-missing {
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    background: var(--card-color);
+    box-shadow: var(--card-shadow);
+}
+
+.publication-article__category {
+    margin: 0 0 0.5rem;
+    color: var(--accent-color);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.publication-article h1,
+.publication-missing h1 {
+    margin: 0 0 0.75rem;
+    color: var(--primary-color);
+    font-size: clamp(1.6rem, 4vw, 2.3rem);
+    line-height: 1.2;
+}
+
+.publication-verified {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid #a9cdbb;
+    border-radius: 0.4rem;
+    background: #edf8f1;
+}
+
+/* Only the words are a link, not the whole green bar (bug fix 10/12/2026). */
+.publication-verified a {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    color: #20553b;
+    font-weight: 700;
+}
+
+.publication-verified__note {
+    color: #20553b;
+    font-size: 0.9rem;
+}
+
+.publication-article__body {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--card-border);
+    color: var(--text-color);
+    font-size: 1.08rem;
+    line-height: 1.8;
+}
+
+.publication-article__body p {
+    margin: 0 0 1.1rem;
+}
+
+.publication-source {
+    margin: 1.25rem 0 0;
+    color: var(--muted-text);
+}
+
+.publication-pdf {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--card-border);
+}
+
+.publication-pdf h2 {
+    margin: 0 0 0.75rem;
+    color: var(--primary-color);
+    font-size: 1.2rem;
+}
+
+.publication-pdf__frame {
+    display: block;
+    width: 100%;
+    height: min(75vh, 52rem);
+    border: 1px solid var(--card-border);
+    border-radius: 0.6rem;
+    background: #f4f7fc;
+}
+
+.publication-pdf__actions {
+    margin: 1rem 0 0.5rem;
+}
+
+.publication-pdf__note {
+    margin: 0;
+    color: var(--muted-text);
+    font-size: 0.9rem;
+}
+
+.publication-missing p {
+    margin: 0 0 1.25rem;
+    color: var(--muted-text);
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .publication-pdf__frame {
+        height: 60vh;
+    }
+
+    /* Phones: one detail per line, no dangling "·". */
+    .publication-meta {
+        flex-direction: column;
+    }
+
+    .publication-meta span + span::before {
+        content: none;
+    }
+
+    /* Phones: full-width button, like the other forms. */
+    .publications-filter .btn-primary,
+    .publication-pdf__actions .btn-primary {
+        width: 100%;
+    }
+}

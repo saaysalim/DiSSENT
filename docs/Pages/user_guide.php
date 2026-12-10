@@ -65,6 +65,7 @@ $guide = array(
             'Open Reports from the menu.',
             'Type a title, choose a category and describe what happened.',
             'Optionally add a general location, a web link and one PDF of up to 5 MB.',
+            'Choose whether to show your name publicly (off: the byline is "DiSSENT contributor") and whether to publish your PDF with the report if it is approved. You can change both later under "My reports".',
             'Press "Submit for review". The report appears under "My reports" as "Pending review".',
         ),
     ),
@@ -132,7 +133,7 @@ $guide = array(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User guide - DiSSENT</title>
     <meta name="description" content="Step-by-step help for DiSSENT: creating an account, reports, messages, verification and settings.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/base.css?v=7">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>

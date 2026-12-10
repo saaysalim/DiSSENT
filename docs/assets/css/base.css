@@ -970,6 +970,17 @@ main h1:focus {
    Logo and tools on the first row, menu links centred on the second.
    (The full menu, incl. FAQ, Settings and Admin, only fits on one row from 1600px.) */
 
+/* One-row header from 1600px: slightly tighter menu so 12 items (super admin) fit. */
+@media (min-width: 1600px) {
+    #siteHeader #primaryNavigation ul {
+        gap: 2px 8px;
+    }
+
+    #siteHeader #primaryNavigation a {
+        padding: 10px 2px;
+    }
+}
+
 @media (min-width: 1025px) and (max-width: 1599px) {
     #siteHeader {
         flex-wrap: wrap;
@@ -997,8 +1008,9 @@ main h1:focus {
         border-top: 1px solid rgba(255, 255, 255, 0.14);
     }
 
+    /* 16px (was 20px): the super admin's 12 menu items fit on one line at 1025px. */
     #siteHeader #primaryNavigation ul {
-        gap: 0 20px;
+        gap: 0 16px;
     }
 
     #siteHeader #primaryNavigation a {

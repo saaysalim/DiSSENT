@@ -26,6 +26,7 @@ if ($is_logged_in) {
         'home.php' => 'Home',
         'about.php' => 'About',
         'media_center.php' => 'Media Centre',
+        'publications.php' => 'Publications',
         'messaging.php' => 'Messaging',
         'reports.php' => 'Reports',
         'verification.php' => 'Verification',
@@ -38,6 +39,7 @@ if ($is_logged_in) {
         'home.php' => 'Home',
         'about.php' => 'About',
         'media_center.php' => 'Media Centre',
+        'publications.php' => 'Publications',
         'verification.php' => 'Verification',
         'faq.php' => 'FAQ',
         'contact_us.php' => 'Contact'
@@ -173,7 +175,7 @@ $header_escape = static function ($value) {
         <div class="header-right" id="headerTools">
 
             <form
-                action="media_center.php"
+                action="publications.php"
                 method="GET"
                 class="header-search"
                 role="search"
@@ -187,7 +189,7 @@ $header_escape = static function ($value) {
                     maxlength="255"
                     required
                     pattern=".*\S.*"
-                    title="Enter a title, journalist, organisation or category."
+                    title="Enter a title, topic, organisation or author."
                     value="<?php echo $header_escape($header_search); ?>"
                 >
 

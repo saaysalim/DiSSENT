@@ -16,7 +16,7 @@ $faq_sections = faq_items();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FAQ - DiSSENT</title>
     <meta name="description" content="Answers about DiSSENT accounts, reports, verification, secure messaging and privacy, with a search box.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/base.css?v=7">
     <link rel="stylesheet" href="../assets/css/faq.css?v=4">
     <script src="../assets/JavaScript/faq.js?v=3" defer></script>
 </head>

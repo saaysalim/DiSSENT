@@ -11,6 +11,7 @@
 require_once __DIR__ . '/blockchain_client.php';
 require_once __DIR__ . '/report_check.php';
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/pdf_clean.php';
 
 const REPORT_REASON_MAX = 2000;
 
@@ -116,10 +117,13 @@ function report_review_decide(array $account, $report_id, $decision, $reason)
         }
 
         $saved_reason = $decision === 'Rejected' ? $reason : null;
+        // approved_at: the date shown on the Publications page (plan phase 1).
         $stmt = report_review_query(
-            'UPDATE reports SET status = ?, rejection_reason = ?, blockchain_status = ? WHERE id = ? AND status = ?',
-            'sssis',
-            array($decision, $saved_reason, $ledger_status, $report_id, $old_status)
+            "UPDATE reports SET status = ?, rejection_reason = ?, blockchain_status = ?,
+                    approved_at = IF(? = 'Approved', COALESCE(approved_at, CURRENT_TIMESTAMP), approved_at)
+             WHERE id = ? AND status = ?",
+            'ssssis',
+            array($decision, $saved_reason, $ledger_status, $decision, $report_id, $old_status)
         );
         $changed = mysqli_stmt_affected_rows($stmt);
         mysqli_stmt_close($stmt);
@@ -157,6 +161,19 @@ function report_review_decide(array $account, $report_id, $decision, $reason)
 
     // Whether the reviewer agreed with the automatic check (for the evaluation).
     report_check_record_decision($report_id, $decision === 'Approved');
+
+    // A PDF the author chose to publish is cleaned of its metadata before it goes public
+    // (older uploads; new uploads are cleaned when they are sent). If that fails it stays private.
+    if ($decision === 'Approved') {
+        try {
+            $pdf_rows = db_rows('SELECT pdf_public FROM reports WHERE id = ' . (int) $report_id);
+            if ((int) ($pdf_rows[0]['pdf_public'] ?? 0) === 1 && report_pdf_clean($report_id) === 'failed') {
+                $notice .= ' Its PDF could not be cleaned of hidden details, so the PDF is not published.';
+            }
+        } catch (Throwable $exception) {
+            error_log('DiSSENT: PDF cleaning after approval failed for report ' . $report_id);
+        }
+    }
 
     // Email the author about the new status, unless they switched "Report updates" off.
     if (report_review_notify_author((int) $report['user_id'], $report['title'], $decision === 'Approved', $saved_reason)) {

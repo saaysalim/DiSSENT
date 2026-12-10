@@ -5,6 +5,46 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
+## Plan phase 1 – Publications pages (10/12/2026)
+
+**1. Rebuild the web container** (it now includes `exiftool` and `qpdf`, which remove the metadata
+from report PDFs):
+
+```powershell
+docker compose build web
+docker compose up -d --no-deps web
+```
+
+Check: `docker exec dissent-web exiftool -ver` and `docker exec dissent-web qpdf --version` both print
+a version.
+
+**2. Run the migrations** after the Phase 7 one, in this order (both safe to run twice):
+
+```powershell
+Get-Content .\database\migrations\2026-12-10_publications.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-10_pdf_cleaning.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+```
+
+It adds `reports.show_author_name` and `reports.pdf_public` (both 0 for existing reports) and
+`reports.approved_at` (filled from the audit log for reports that are already approved), and
+`report_documents.cleaned_at` / `clean_failed` (which PDFs had their metadata removed).
+
+**3. New files:** `docs/Pages/publications.php`, `docs/Pages/publication.php`,
+`docs/Pages/publication_file.php`, `docs/backend/publications.php`, `docs/backend/pdf_clean.php`,
+`docs/assets/css/publications.css`. No new `.env` settings and no new containers.
+
+**4. Good to know**
+
+- Published PDFs are read from `private/report-documents/` (outside the website) by
+  `publication_file.php`; the folder must stay where it is and readable by the web server.
+- **PDF metadata** is removed from every uploaded PDF (`exiftool -all:all=`, then a full rewrite with
+  `qpdf`, then a check). A PDF that cannot be cleaned is kept for the reviewers but never published.
+  Without the rebuilt container nothing can be cleaned, so no PDF would be published.
+- Existing reports keep their PDFs private and show "DiSSENT contributor" until each author changes
+  this under "My reports".
+
+---
+
 ## Phase 7 – Email confirmation and independent journalists (10/12/2026)
 
 **1. Run the migration** (safe to run twice):
@@ -36,8 +76,8 @@ the website container (`docker compose up -d web`) after changing it.
 
 **4. Good to know**
 
-- **Registration limit:** at most 5 registrations an hour from one IP address. People in the same
-  office or workshop often share one IP address, so a group registering together can hit the limit.
+- **Registration limit:** at most 20 registrations an hour from one IP address (raised from 5,
+  because people in the same office or workshop often share one IP address).
   Organisation invite links are not limited. To change the number, edit
   `REGISTRATIONS_PER_IP_PER_HOUR` in `docs/Pages/register.php`.
 - **Behind Cloudflare** the visitor's address comes from `CF-Connecting-IP` (only trusted when the

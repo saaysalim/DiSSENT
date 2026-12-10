@@ -286,3 +286,63 @@
     background: #ffe2c2;
     color: #6b3a00;
 }
+
+/* "Show my name publicly" and "Publish my PDF" (plan phase 1). */
+.reports-page .report-publish-choices {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid #d9e1ee;
+    border-radius: 0.6rem;
+    background: #f7f9fd;
+}
+
+.reports-page .report-publish-choices legend,
+.reports-page .report-publish-choices__title {
+    margin: 0;
+    padding: 0 0.3rem;
+    color: var(--primary-color);
+    font-weight: 700;
+}
+
+.reports-page .report-publish-choices--saved {
+    margin-top: 1rem;
+}
+
+.reports-page .report-publish-choices--saved .btn-secondary {
+    justify-self: start;
+}
+
+@media (max-width: 600px) {
+    .reports-page .report-publish-choices--saved .btn-secondary {
+        justify-self: stretch;
+        width: 100%;
+    }
+}
+
+.reports-page .report-check {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.reports-page .report-pdf-failed {
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-left: 4px solid #d98a2b;
+    border-radius: 0.4rem;
+    background: #fff4e5;
+    color: #6b3a00;
+}
+
+.reports-page .report-check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: 0 0 auto;
+    margin: 0;
+}

@@ -16,6 +16,7 @@ if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''), $dissent_long_pages, true)
         <a href="about.php">About</a>
         <a href="contact_us.php">Contact</a>
         <a href="media_center.php">Media Centre</a>
+        <a href="publications.php">Publications</a>
         <a href="faq.php">FAQ</a>
         <a href="user_guide.php">User guide</a>
         <a href="terms.php">Terms of use</a>
