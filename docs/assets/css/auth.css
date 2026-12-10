@@ -68,6 +68,85 @@
     line-height: 1.6;
 }
 
+/* Register: "Three ways to join" (phase 7). */
+.join-ways {
+    margin: 1rem 0 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid #d9e1ee;
+    border-radius: 0.6rem;
+    background: var(--auth-surface);
+}
+
+.auth-card .join-ways h2 {
+    font-size: 1.05rem;
+}
+
+.join-ways ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.2rem;
+    color: var(--auth-ink);
+    line-height: 1.6;
+}
+
+.join-ways li + li {
+    margin-top: 0.35rem;
+}
+
+/* Register: honeypot field, off-screen (not display:none, which some robots skip). */
+.auth-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* Apply for verification (phase 7). */
+.auth-card--wide {
+    max-width: 44rem;
+}
+
+textarea.auth-input {
+    min-height: 5.5rem;
+    resize: vertical;
+    font: inherit;
+}
+
+.auth-fieldset {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0.9rem 1rem 1rem;
+    border: 1px solid #d9e1ee;
+    border-radius: 0.6rem;
+}
+
+.auth-fieldset legend {
+    padding: 0 0.35rem;
+    color: var(--auth-ink);
+    font-weight: 650;
+}
+
+.auth-fieldset .auth-help {
+    margin: 0;
+}
+
+.apply-privacy {
+    margin: 1.25rem 0 0;
+    padding: 0.75rem 1rem;
+    border-left: 4px solid #a9cdbb;
+    border-radius: 0.4rem;
+    background: #edf8f1;
+    color: #20553b;
+    line-height: 1.55;
+}
+
+.auth-message ul {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
 /* ---------- Form layout ---------- */
 
 .auth-form {

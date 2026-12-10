@@ -14,8 +14,11 @@ $user_id = (int) $_SESSION['user_id'];
 // Newest conversation first; contacts without messages A-Z; deleted accounts last.
 $contacts = array();
 $requests = array();
+$email_confirmed = false;   // message requests need a confirmed email (phase 7)
 
 try {
+    $messaging_account = account_current();
+    $email_confirmed = is_array($messaging_account) && $messaging_account['email_confirmed'];
     $contacts = contacts_list($user_id);
     $requests = contacts_incoming_requests($user_id);
 } catch (Throwable $error) {
@@ -81,7 +84,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Messaging - DiSSENT</title>
 <meta name="description" content="Message your DiSSENT contacts. New contacts are added by message request; nobody can browse the list of members.">
-<link rel="stylesheet" href="../assets/css/base.css?v=5">
+<link rel="stylesheet" href="../assets/css/base.css?v=6">
 <link rel="stylesheet" href="../assets/css/messaging.css?v=7">
 </head>
 
@@ -109,6 +112,10 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
         <!-- New contacts: by exact email address only. The answer is always the same. -->
         <details class="new-request" id="newRequest"<?php echo $new_request_open ? ' open' : ''; ?>>
             <summary>New message</summary>
+            <?php if (!$email_confirmed): ?>
+                <?php require_once __DIR__ . '/../backend/email_confirm.php'; ?>
+                <?php echo email_confirm_notice_html('send message requests', 'messaging.php'); ?>
+            <?php else: ?>
             <?php $email_error = (string) ($contact_form['email_error'] ?? ''); ?>
             <!-- novalidate: messaging.js shows our own message next to the box instead of the browser's bubble. -->
             <form action="contact_request.php" method="POST" class="new-request__form" id="newRequestForm" novalidate>
@@ -127,6 +134,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
                 <small id="requestMessageHelp">They see your name, professional category and this message, and choose whether to accept. Messages with personal details are checked by an administrator first.</small>
                 <button type="submit" class="btn-primary">Send request</button>
             </form>
+            <?php endif; ?>
         </details>
 
         <?php if ($requests !== array()): ?>
@@ -139,6 +147,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
                         <li class="request-item">
                             <strong><?php echo e($request['fullname']); ?></strong>
                             <small><?php echo e($request_category); ?></small>
+                            <?php echo verified_badge_html($request['role']); ?>
                             <?php if ($request['message_status'] === 'delivered' && trim((string) $request['message']) !== ''): ?>
                                 <p class="request-item__message"><?php echo e($request['message']); ?></p>
                             <?php elseif ($request['message_status'] === 'pending_review'): ?>
@@ -188,6 +197,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
                     <span class="contact-item__text">
                         <strong><?php echo e($contact['fullname']); ?></strong>
                         <small><?php echo e($contact_category); ?></small>
+                        <?php echo verified_badge_html($contact['role']); ?>
                     </span>
                     <span class="contact-unread"<?php echo $contact_unread > 0 ? '' : ' hidden'; ?>><?php echo min($contact_unread, 99); ?><span class="visually-hidden"> new</span></span>
 
@@ -223,6 +233,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
                         echo 'This account has been deleted. You can read your past messages, but you cannot reply.';
                     } elseif ($receiver) {
                         echo trim((string) $receiver['organisation']) !== '' ? e($receiver['organisation']) : 'Member';
+                        echo $receiver['role'] === 'independent_journalist' ? ' ' . verified_badge_html($receiver['role']) : '';
                     } elseif ($contacts === array()) {
                         echo 'Your contacts appear here once someone accepts your request, or you accept theirs.';
                     } else {

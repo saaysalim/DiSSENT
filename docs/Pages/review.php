@@ -4,6 +4,9 @@
  * Shows the reports of the admin's own organisation and the shared queue (reports from
  * members who are not in an organisation). A person decides every report; the decision
  * and its reason are logged in admin_actions (backend/report_review.php).
+ * Phase 7 (10/12/2026): "Verification requests" from independent journalists
+ * (backend/journalist_verification.php). The super admin sees only that section; partner
+ * admins see it too when PARTNER_ADMINS_VERIFY_JOURNALISTS=1.
  */
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -15,8 +18,16 @@ require_once __DIR__ . '/../backend/report_review.php';
 require_once __DIR__ . '/../backend/admin_tools.php';
 require_once __DIR__ . '/../backend/invites.php';
 require_once __DIR__ . '/../backend/report_check.php';
+require_once __DIR__ . '/../backend/journalist_verification.php';
 
-$account = require_role(REVIEWER_ROLES);
+$account = require_role(array_merge(REVIEWER_ROLES, ADMIN_PAGE_ROLES));
+$is_partner = in_array($account['role'], REVIEWER_ROLES, true);   // reports and invites
+$can_verify = jv_can_review($account);                             // verification requests
+if (!$is_partner && !$can_verify) {
+    http_response_code(403);
+    require __DIR__ . '/../includes/no_permission.php';
+    exit();
+}
 $organisation_id = (int) $account['organisation_id'];
 $organisation_name = (string) ($account['organisation_name'] ?? '');
 
@@ -28,13 +39,43 @@ $notice = $_SESSION['review_notice'] ?? '';
 $notice = is_string($notice) ? $notice : '';
 unset($_SESSION['review_notice']);
 
+// Verification requests: result shown in that section.
+$verify_notice = $_SESSION['verify_notice'] ?? '';
+$verify_notice = is_string($verify_notice) ? $verify_notice : '';
+unset($_SESSION['verify_notice']);
+$verify_errors = array();
+$verify_reason = '';
+$verify_submitted = 0;
+
 // Invites: "Invite a journalist" and "Withdraw" (step 4). Result shown in that section.
 $invite_result = $_SESSION['invite_notice'] ?? null;
 unset($_SESSION['invite_notice']);
 $invite_email = '';
 $invite_action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($invite_action, array('invite', 'withdraw_invite'), true)) {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $invite_action === 'verify_decide') {
+    verify_csrf();
+    if (!$can_verify) {
+        http_response_code(403);
+        require __DIR__ . '/../includes/no_permission.php';
+        exit();
+    }
+    $verify_submitted = (int) ($_POST['application_id'] ?? 0);
+    $verify_reason = is_string($_POST['verify_reason'] ?? null) ? trim($_POST['verify_reason']) : '';
+    $decision = is_string($_POST['decision'] ?? null) ? $_POST['decision'] : '';
+    $verify_result = jv_decide($account, $verify_submitted, $decision, $verify_reason);
+    $verify_errors = $verify_result['errors'];
+    if (!$verify_errors) {
+        $_SESSION['verify_notice'] = $verify_result['notice'];
+        header('Location: review.php#verificationRequests', true, 303);
+        exit();
+    }
+} elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$is_partner) {
+    // Only partner admins decide reports and send invites.
+    http_response_code(403);
+    require __DIR__ . '/../includes/no_permission.php';
+    exit();
+} elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($invite_action, array('invite', 'withdraw_invite'), true)) {
     verify_csrf();
     try {
         if ($invite_action === 'invite') {
@@ -77,11 +118,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($invite_action,
 
 $journalists = array();
 $invites = array();
-try {
-    $journalists = organisation_journalists($organisation_id);
-    $invites = invite_list($organisation_id, 30);
-} catch (Throwable $exception) {
-    error_log('DiSSENT: journalists or invites could not be loaded.');
+$applications = array();
+$jv_decisions = array();
+$verify_load_failed = false;
+
+if ($can_verify) {
+    try {
+        jv_purge_old();   // application details are deleted 30 days after the decision
+        $applications = jv_pending();
+        $jv_decisions = jv_recent_decisions(10);
+    } catch (Throwable $exception) {
+        $verify_load_failed = true;
+        error_log('DiSSENT: verification requests could not be loaded.');
+    }
+}
+
+if ($is_partner) {
+    try {
+        $journalists = organisation_journalists($organisation_id);
+        $invites = invite_list($organisation_id, 30);
+    } catch (Throwable $exception) {
+        error_log('DiSSENT: journalists or invites could not be loaded.');
+    }
 }
 
 $reports = array();
@@ -90,56 +148,58 @@ $decisions = array();
 $load_failed = false;
 $stats = array('pending' => 0, 'flagged' => 0, 'approved' => 0, 'rejected' => 0);
 
-try {
-    // Waiting reports first (oldest first, so nothing waits too long), then decided ones.
-    $stmt = report_review_query(
-        "SELECT r.id, r.user_id, r.title, r.category, r.description, r.location, r.evidence, r.status,
-                r.rejection_reason, r.created_at, r.organisation_id, u.fullname,
-                (c.id IS NULL OR c.decision = 'REVIEW' OR c.status <> 'ok') AS flagged
-         FROM reports r
-         LEFT JOIN users u ON u.id = r.user_id
-         LEFT JOIN report_ai_checks c ON c.report_id = r.id
-         WHERE " . report_review_scope_sql() . "
-         ORDER BY (r.status IN ('Pending', 'Verified')) DESC,
-                  (r.status IN ('Pending', 'Verified') AND (c.id IS NULL OR c.decision = 'REVIEW' OR c.status <> 'ok')) DESC,
-                  CASE WHEN r.status IN ('Pending', 'Verified') THEN r.created_at END ASC,
-                  r.created_at DESC, r.id DESC",
-        'i',
-        array($organisation_id)
-    );
-    $reports = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
-    mysqli_stmt_close($stmt);
-    $checks = report_checks(array_column($reports, 'id'));
+if ($is_partner) {
+    try {
+        // Waiting reports first (oldest first, so nothing waits too long), then decided ones.
+        $stmt = report_review_query(
+            "SELECT r.id, r.user_id, r.title, r.category, r.description, r.location, r.evidence, r.status,
+                    r.rejection_reason, r.created_at, r.organisation_id, u.fullname,
+                    (c.id IS NULL OR c.decision = 'REVIEW' OR c.status <> 'ok') AS flagged
+             FROM reports r
+             LEFT JOIN users u ON u.id = r.user_id
+             LEFT JOIN report_ai_checks c ON c.report_id = r.id
+             WHERE " . report_review_scope_sql() . "
+             ORDER BY (r.status IN ('Pending', 'Verified')) DESC,
+                      (r.status IN ('Pending', 'Verified') AND (c.id IS NULL OR c.decision = 'REVIEW' OR c.status <> 'ok')) DESC,
+                      CASE WHEN r.status IN ('Pending', 'Verified') THEN r.created_at END ASC,
+                      r.created_at DESC, r.id DESC",
+            'i',
+            array($organisation_id)
+        );
+        $reports = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+        mysqli_stmt_close($stmt);
+        $checks = report_checks(array_column($reports, 'id'));
 
-    foreach ($reports as $row) {
-        if (in_array($row['status'], array('Pending', 'Verified'), true)) {
-            $stats['pending']++;
-            $stats['flagged'] += (int) $row['flagged'];
-        } elseif ($row['status'] === 'Approved') {
-            $stats['approved']++;
-        } elseif ($row['status'] === 'Rejected') {
-            $stats['rejected']++;
+        foreach ($reports as $row) {
+            if (in_array($row['status'], array('Pending', 'Verified'), true)) {
+                $stats['pending']++;
+                $stats['flagged'] += (int) $row['flagged'];
+            } elseif ($row['status'] === 'Approved') {
+                $stats['approved']++;
+            } elseif ($row['status'] === 'Rejected') {
+                $stats['rejected']++;
+            }
         }
-    }
 
-    // Recent decisions on reports in this queue (who, when, decision, reason).
-    $stmt = report_review_query(
-        "SELECT aa.action, aa.reason, aa.action_at, r.id AS report_id, r.title, u.fullname AS reviewer, o.name AS reviewer_organisation
-         FROM admin_actions aa
-         JOIN reports r ON r.id = aa.report_id
-         LEFT JOIN users u ON u.id = aa.admin_id
-         LEFT JOIN organisations o ON o.id = aa.organisation_id
-         WHERE aa.action IN ('Approved', 'Rejected') AND " . report_review_scope_sql() . "
-         ORDER BY aa.action_at DESC, aa.id DESC
-         LIMIT 10",
-        'i',
-        array($organisation_id)
-    );
-    $decisions = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
-    mysqli_stmt_close($stmt);
-} catch (Throwable $exception) {
-    $load_failed = true;
-    error_log('DiSSENT: review list could not be loaded.');
+        // Recent decisions on reports in this queue (who, when, decision, reason).
+        $stmt = report_review_query(
+            "SELECT aa.action, aa.reason, aa.action_at, r.id AS report_id, r.title, u.fullname AS reviewer, o.name AS reviewer_organisation
+             FROM admin_actions aa
+             JOIN reports r ON r.id = aa.report_id
+             LEFT JOIN users u ON u.id = aa.admin_id
+             LEFT JOIN organisations o ON o.id = aa.organisation_id
+             WHERE aa.action IN ('Approved', 'Rejected') AND " . report_review_scope_sql() . "
+             ORDER BY aa.action_at DESC, aa.id DESC
+             LIMIT 10",
+            'i',
+            array($organisation_id)
+        );
+        $decisions = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+        mysqli_stmt_close($stmt);
+    } catch (Throwable $exception) {
+        $load_failed = true;
+        error_log('DiSSENT: review list could not be loaded.');
+    }
 }
 
 $status_labels = array(
@@ -156,11 +216,11 @@ $status_labels = array(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Report Review - DiSSENT</title>
+    <title><?php echo $is_partner ? 'Report Review' : 'Verification requests'; ?> - DiSSENT</title>
     <meta name="description" content="Partner administrators review reports before they are published on DiSSENT.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/admin.css?v=13">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=14">
 </head>
 
 <body>
@@ -170,24 +230,37 @@ $status_labels = array(
 <main id="main-content" tabindex="-1">
 
 <section class="page-hero page-hero--compact" aria-labelledby="reviewHeading">
-    <h1 id="reviewHeading">Report Review<?php echo $organisation_name !== '' ? ' &ndash; ' . e($organisation_name) : ''; ?></h1>
+    <?php if ($is_partner): ?>
+        <h1 id="reviewHeading">Report Review<?php echo $organisation_name !== '' ? ' &ndash; ' . e($organisation_name) : ''; ?></h1>
 
-    <p>
-        Read each report and decide whether it is published. You see reports from
-        <?php echo $organisation_name !== '' ? e($organisation_name) . '&rsquo;s' : 'your organisation&rsquo;s'; ?>
-        journalists and the shared queue (members who are not in an organisation).
-    </p>
+        <p>
+            Read each report and decide whether it is published. You see reports from
+            <?php echo $organisation_name !== '' ? e($organisation_name) . '&rsquo;s' : 'your organisation&rsquo;s'; ?>
+            journalists and the shared queue (members who are not in an organisation).
+        </p>
+    <?php else: ?>
+        <h1 id="reviewHeading">Verification requests</h1>
+        <p>
+            Independent journalists who are not with MiCT or ECHO ask to be verified. Check their published
+            work and decide. Reports are reviewed by partner admins, not here.
+        </p>
+    <?php endif; ?>
 </section>
 
 <div class="review-page">
 
+    <?php if ($is_partner): ?>
     <nav class="review-sections" aria-label="Review sections">
         <ul>
             <li><a href="#submittedReports">Reports</a></li>
             <li><a href="#reviewDecisions">Recent decisions</a></li>
             <li><a href="#journalists">Journalists and invites</a></li>
+            <?php if ($can_verify): ?>
+                <li><a href="#verificationRequests">Verification requests (<?php echo count($applications); ?>)</a></li>
+            <?php endif; ?>
         </ul>
     </nav>
+    <?php endif; ?>
 
     <?php if ($notice !== ''): ?>
         <div class="notice notice--success" role="status"><?php echo e($notice); ?></div>
@@ -203,7 +276,9 @@ $status_labels = array(
         </div>
     <?php endif; ?>
 
-    <?php if ($load_failed): ?>
+    <?php if (!$is_partner): ?>
+        <!-- Super admin: only the verification requests below. -->
+    <?php elseif ($load_failed): ?>
         <div class="notice notice--error" role="alert">Reports could not be loaded. Please try again.</div>
     <?php else: ?>
 
@@ -373,6 +448,7 @@ $status_labels = array(
 
     <?php endif; ?>
 
+    <?php if ($is_partner): ?>
     <section class="review-journalists" id="journalists" aria-labelledby="journalistsHeading">
         <h2 id="journalistsHeading">Journalists and invites</h2>
         <p class="review-muted">
@@ -436,6 +512,103 @@ $status_labels = array(
             </ul>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
+
+    <?php if ($can_verify): ?>
+    <!-- Independent journalists (phase 7). Nothing here is public; details are deleted 30 days after the decision. -->
+    <section class="review-verification" id="verificationRequests" aria-labelledby="verificationHeading">
+        <h2 id="verificationHeading">Verification requests</h2>
+        <p class="review-muted">
+            Members who are not in an organisation ask to be verified as independent journalists. Open their links and
+            check that the work is theirs. Approving gives them the badge &ldquo;Verified independent journalist&rdquo;;
+            their reports still go to the shared review queue. Declining needs a reason, which the applicant sees.
+            The request details are deleted <?php echo (int) JV_KEEP_DAYS; ?> days after the decision; the decision stays in the audit log.
+        </p>
+
+        <?php if ($verify_notice !== ''): ?>
+            <div class="notice notice--success" role="status"><?php echo e($verify_notice); ?></div>
+        <?php endif; ?>
+        <?php if ($verify_errors): ?>
+            <div class="notice notice--error" role="alert">
+                <ul>
+                    <?php foreach ($verify_errors as $verify_error): ?>
+                        <li><?php echo e($verify_error); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($verify_load_failed): ?>
+            <div class="notice notice--error" role="alert">Verification requests could not be loaded. Please try again.</div>
+        <?php elseif (!$applications): ?>
+            <div class="review-card"><p>There are no verification requests waiting.</p></div>
+        <?php endif; ?>
+
+        <?php foreach ($applications as $app):
+            $app_id = (int) $app['id']; ?>
+            <article class="review-card" id="request-<?php echo $app_id; ?>">
+                <h3><?php echo e($app['display_name']); ?></h3>
+                <p>
+                    <strong>Account:</strong> <?php echo e($app['fullname']); ?> &middot; <?php echo e($app['email']); ?><br>
+                    <strong>Professional category:</strong> <?php echo e($app['category'] ?: 'Not given'); ?><br>
+                    <strong>Member since:</strong> <?php echo e(admin_time($app['member_since'])); ?><br>
+                    <strong>Requested:</strong> <?php echo e(admin_time($app['created_at'])); ?>
+                </p>
+
+                <h4>Outlets</h4>
+                <p class="review-description"><?php echo e($app['outlets']); ?></p>
+
+                <h4>Published work</h4>
+                <ul class="review-links">
+                    <?php foreach ($app['links'] as $link): ?>
+                        <li>
+                            <?php if (jv_valid_link($link)): ?>
+                                <a href="<?php echo e($link); ?>" target="_blank" rel="noopener noreferrer nofollow"><?php echo e($link); ?></a>
+                            <?php else: ?>
+                                <?php echo e($link); ?>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+
+                <h4>Referee</h4>
+                <p><?php echo $app['referee_name'] !== null ? e($app['referee_name']) . ' &middot; ' . e($app['referee_contact']) : 'None given.'; ?></p>
+
+                <?php if ($app['note'] !== null && $app['note'] !== ''): ?>
+                    <h4>Note</h4>
+                    <p class="review-description"><?php echo e($app['note']); ?></p>
+                <?php endif; ?>
+
+                <form method="POST" action="review.php#request-<?php echo $app_id; ?>" class="review-form">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="action" value="verify_decide">
+                    <input type="hidden" name="application_id" value="<?php echo $app_id; ?>">
+                    <label for="verifyReason<?php echo $app_id; ?>">Reason &ndash; required when declining (the applicant sees it)</label>
+                    <textarea id="verifyReason<?php echo $app_id; ?>" name="verify_reason" maxlength="2000" rows="3"><?php echo $verify_submitted === $app_id ? e($verify_reason) : ''; ?></textarea>
+                    <div class="review-buttons">
+                        <button type="submit" name="decision" value="approve" class="review-button review-approve">Approve</button>
+                        <button type="submit" name="decision" value="decline" class="review-button review-reject">Decline</button>
+                    </div>
+                </form>
+            </article>
+        <?php endforeach; ?>
+
+        <h3>Recent verification decisions</h3>
+        <?php if (!$jv_decisions): ?>
+            <p class="review-muted">No decisions yet.</p>
+        <?php else: ?>
+            <ul class="review-activity">
+                <?php foreach ($jv_decisions as $d): ?>
+                    <li>
+                        <?php echo e($d['reviewer'] ?? 'Unavailable account'); ?><?php echo $d['reviewer_organisation'] ? ' (' . e($d['reviewer_organisation']) . ')' : ''; ?>
+                        <?php echo $d['action'] === 'Verification approved' ? 'approved' : 'declined'; ?>
+                        <?php echo e($d['member'] ?? 'a deleted account'); ?> on <?php echo e(admin_time($d['action_at'])); ?><?php echo $d['reason'] ? ': ' . e($d['reason']) : '.'; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
 </div>
 
 </main>

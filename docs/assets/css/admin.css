@@ -445,6 +445,27 @@
     overflow-wrap: anywhere;
 }
 
+/* Verification requests (phase 7): links to the applicant's published work. */
+.review-page .review-verification {
+    margin-top: 2.5rem;
+}
+
+.review-page .review-verification > .review-muted {
+    margin-bottom: 1rem;
+}
+
+.review-page .review-links {
+    margin: 0 0 1rem;
+    padding-left: 1.2rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.review-page .review-links a {
+    display: inline-block;
+    min-height: 24px;
+}
+
 /* Tablets */
 
 @media (max-width: 768px) {

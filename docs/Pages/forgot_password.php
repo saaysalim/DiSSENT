@@ -69,8 +69,8 @@ if($_SERVER["REQUEST_METHOD"] == "POST"){
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Forgot Password - DiSSENT</title>
     <meta name="description" content="Get a link to choose a new DiSSENT password.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/auth.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>
 </head>
 <body>

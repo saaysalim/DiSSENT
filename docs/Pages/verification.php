@@ -233,7 +233,7 @@ if ($chain_intact === true) {
     <title>Report Verification - DiSSENT</title>
     <meta name="description" content="Check whether a published DiSSENT report was recorded on the blockchain and whether the record chain is intact.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
     <link rel="stylesheet" href="../assets/css/verification.css?v=2">
 </head>
 

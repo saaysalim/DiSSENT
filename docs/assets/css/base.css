@@ -633,6 +633,43 @@ summary:focus-visible {
     word-break: break-all;
 }
 
+/* "Please confirm your email address" box with "Resend link" (phase 7). */
+
+.confirm-email-notice {
+    font-weight: 400;
+}
+
+.confirm-email-notice__form {
+    margin-top: 0.75rem;
+}
+
+.confirm-email-notice__result {
+    margin-bottom: 0.6rem !important;
+    color: #20553b;
+    font-weight: 600;
+}
+
+.confirm-email-notice__result--error {
+    color: #882831;
+}
+
+/* "Verified independent journalist" badge (Profile, Messaging). */
+
+.verified-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid #a9cdbb;
+    border-radius: 999px;
+    background: #edf8f1;
+    color: #20553b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: normal;
+}
+
 /* "OTHER" TEXT BOX under a category list (Register, Profile, Reports).
    Hidden by app.js until "Other" is chosen; always shown without JavaScript. */
 

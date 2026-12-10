@@ -15,6 +15,7 @@ $my_latest = array();
 $messages_week = 0;
 $messages_any = 0;
 $account_role = '';
+$email_confirmed = true;   // false: show "Please confirm your email address" (phase 7)
 $dashboard_error = false;
 
 try {
@@ -62,10 +63,12 @@ try {
     mysqli_stmt_close($stmt);
 
     // Read the role from the database, not an old session value.
-    $stmt = mysqli_prepare($conn, 'SELECT role FROM users WHERE id = ? LIMIT 1');
+    $stmt = mysqli_prepare($conn, 'SELECT role, email_confirmed_at IS NOT NULL FROM users WHERE id = ? LIMIT 1');
     mysqli_stmt_bind_param($stmt, 'i', $user_id);
     mysqli_stmt_execute($stmt);
-    $account_role = (string) (mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0] ?? '');
+    $role_row = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
+    $account_role = (string) ($role_row[0] ?? '');
+    $email_confirmed = (int) ($role_row[1] ?? 1) === 1;
     mysqli_stmt_close($stmt);
 } catch (Throwable $error) {
     error_log('DiSSENT: dashboard figures unavailable: ' . get_class($error));
@@ -91,7 +94,7 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
     <title>Dashboard - DiSSENT</title>
     <meta name="description" content="Your DiSSENT dashboard: site numbers, your reports, your messages and quick links.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
     <link rel="stylesheet" href="../assets/css/dashboard.css?v=3">
 </head>
 
@@ -114,6 +117,13 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
         <div class="notice notice--error" role="alert">
             Some dashboard figures are unavailable right now. Please try again later.
         </div>
+    </div>
+<?php endif; ?>
+
+<?php if (!$email_confirmed): ?>
+    <?php require_once __DIR__ . '/../backend/email_confirm.php'; ?>
+    <div class="dashboard-notice">
+        <?php echo email_confirm_notice_html('submit reports and send message requests', 'dashboard.php'); ?>
     </div>
 <?php endif; ?>
 
@@ -235,8 +245,11 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
                 Your account: <strong><?php echo e(account_role_label($user_id)); ?></strong>. Review your organisation&rsquo;s reports and the shared queue on the <a href="review.php">Review page</a>.
             <?php elseif ($account_role === 'journalist'): ?>
                 Your account: <strong><?php echo e(account_role_label($user_id)); ?></strong>. You can submit reports and send messages.
+            <?php elseif ($account_role === 'independent_journalist'): ?>
+                Your account: <?php echo verified_badge_html($account_role); ?> You can submit reports and send messages; your reports go to the shared review queue.
             <?php else: ?>
                 You have a <strong>member account</strong>: you can submit reports and send messages.
+                Independent journalist? <a href="apply_verification.php">Apply for verification</a>.
             <?php endif; ?>
         </div>
     <?php endif; ?>

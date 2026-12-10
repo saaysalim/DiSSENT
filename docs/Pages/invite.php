@@ -44,7 +44,7 @@ if ($invite && $account) {
 if ($invite && $account && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     verify_csrf();
 
-    if (!$same_email || !in_array($account['role'], array('user', 'journalist'), true)) {
+    if (!$same_email || !in_array($account['role'], INVITE_JOIN_ROLES, true)) {
         $problem = 'This account cannot accept this invite.';
     } else {
         try {
@@ -80,8 +80,8 @@ if ($invite && $account && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="referrer" content="no-referrer">
     <title>Invite - DiSSENT</title>
     <meta name="description" content="Accept an invite to join a partner organisation on DiSSENT.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/auth.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/auth.css?v=8">
 </head>
 <body>
 
@@ -124,7 +124,7 @@ if ($invite && $account && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             <div class="auth-form">
                 <a class="auth-submit" href="logout.php">Log out</a>
             </div>
-        <?php elseif (!in_array($account['role'], array('user', 'journalist'), true)): ?>
+        <?php elseif (!in_array($account['role'], INVITE_JOIN_ROLES, true)): ?>
             <h1 id="inviteHeading">This account cannot join as a journalist</h1>
             <p class="auth-intro">Administrator accounts cannot accept a journalist invite. Please contact the DiSSENT team.</p>
         <?php else: ?>
@@ -134,6 +134,8 @@ if ($invite && $account && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 reviewed by <?php echo e($invite['organisation_name']); ?>&rsquo;s partner admins.
                 <?php if ($account['role'] === 'journalist' && $account['organisation_name']): ?>
                     You will leave <?php echo e($account['organisation_name']); ?>.
+                <?php elseif ($account['role'] === 'independent_journalist'): ?>
+                    You will then be shown as a journalist of <?php echo e($invite['organisation_name']); ?>, no longer as an independent journalist.
                 <?php endif; ?>
             </p>
             <form method="POST" action="invite.php" class="auth-form">

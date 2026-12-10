@@ -48,7 +48,8 @@ if ($is_admin) {
     $nav_links['admin.php'] = 'Admin';
 }
 
-if ($is_reviewer) {
+// Partner admins review reports; the super admin reviews verification requests there (phase 7).
+if ($is_reviewer || $is_admin) {
     $nav_links['review.php'] = 'Review';
 }
 

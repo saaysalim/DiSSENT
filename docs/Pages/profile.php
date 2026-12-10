@@ -228,8 +228,8 @@ $member_since = $created_timestamp !== false
     <title>My Profile - DiSSENT</title>
     <meta name="description" content="Your DiSSENT profile: name, professional category and picture.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/auth.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <link rel="stylesheet" href="../assets/css/profile.css?v=3">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>
 </head>
@@ -247,6 +247,9 @@ $member_since = $created_timestamp !== false
             <div class="profile-summary__text">
                 <h1 id="profileHeading"><?php echo e($user['fullname']); ?></h1>
                 <p class="profile-summary__email"><?php echo e($user['email']); ?></p>
+                <?php if (verified_badge_html($user['role'] ?? '') !== ''): ?>
+                    <p class="profile-summary__badge"><?php echo verified_badge_html($user['role']); ?></p>
+                <?php endif; ?>
 
                 <ul class="profile-facts">
                     <li><span>Account</span> <?php echo e(account_role_label((int) $_SESSION['user_id'])); ?></li>

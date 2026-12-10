@@ -17,6 +17,7 @@ require_once __DIR__ . '/mailer.php';
 
 const INVITE_DAYS = 7;
 const INVITES_PER_DAY = 30;   // per partner admin
+const INVITE_JOIN_ROLES = array('user', 'journalist', 'independent_journalist');   // who may accept an invite
 
 function invite_query($sql, $types = '', array $values = array())
 {
@@ -110,8 +111,8 @@ function invite_find($token)
 
 /*
  * Uses the invite for account $user_id (single use, safe against two tabs at once).
- * The account becomes a journalist of the organisation. Only ordinary members ('user')
- * or journalists can join. Returns true when it worked. Call inside a transaction.
+ * The account becomes a journalist of the organisation. Only ordinary members ('user'),
+ * journalists and independent journalists can join. Returns true when it worked. Call inside a transaction.
  */
 function invite_redeem($token, $user_id)
 {
@@ -132,9 +133,11 @@ function invite_redeem($token, $user_id)
         return false;
     }
 
+    // The invite link was emailed to this address, so it also counts as confirmed.
+    // An independent journalist who accepts becomes a journalist of the organisation.
     $stmt = invite_query(
-        "UPDATE users SET role = 'journalist', organisation_id = ?
-         WHERE id = ? AND LOWER(email) = ? AND role IN ('user', 'journalist')",
+        "UPDATE users SET role = 'journalist', organisation_id = ?, email_confirmed_at = COALESCE(email_confirmed_at, CURRENT_TIMESTAMP)
+         WHERE id = ? AND LOWER(email) = ? AND role IN ('user', 'journalist', 'independent_journalist')",
         'iis',
         array((int) $invite['organisation_id'], (int) $user_id, strtolower($invite['email']))
     );

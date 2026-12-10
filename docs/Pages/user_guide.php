@@ -20,7 +20,21 @@ $guide = array(
             'Type your full name and email address.',
             'Choose your professional category. If none fits, choose "Other" and type your own.',
             'Create a password that ticks every rule in the checklist, then type it again.',
+            'Answer the quick check (a small sum) and tick the box for the Terms of use and Privacy notice.',
             'Press "Register". You go to the Login page, and your account is ready.',
+            'Open the email "Confirm your email address for DiSSENT" and press the button (the link works for 24 hours). You need to confirm before you can submit reports or send message requests. No email? Check your spam folder, then log in and press "Resend link".',
+            'Journalist with MiCT or ECHO? Use the invite link from your organisation instead of this form.',
+        ),
+    ),
+    array(
+        'id' => 'independent-journalist',
+        'title' => 'Become a verified independent journalist',
+        'steps' => array(
+            'This is for journalists who are not with MiCT or ECHO. Register and confirm your email address first.',
+            'Open your Dashboard and press "Apply for verification".',
+            'Type the name you publish under (a pen name is fine), the outlets you worked for and 1 to 3 links to your published work. A referee and a short note are optional.',
+            'Press "Send my request". Nothing you write is shown publicly, and it is deleted 30 days after the decision.',
+            'You get an email with the decision. If approved, your Profile and Messaging show "Verified independent journalist", and your published reports show "Independent". If declined, you see the reason and can apply again.',
         ),
     ),
     array(
@@ -118,7 +132,7 @@ $guide = array(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User guide - DiSSENT</title>
     <meta name="description" content="Step-by-step help for DiSSENT: creating an account, reports, messages, verification and settings.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>

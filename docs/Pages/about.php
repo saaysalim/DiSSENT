@@ -49,7 +49,7 @@ $is_logged_in = isset($_SESSION['user_id']);
 
     <title>About DiSSENT</title>
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
     <link rel="stylesheet" href="../assets/css/about.css?v=3">
 </head>
 

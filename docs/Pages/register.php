@@ -9,6 +9,44 @@ require_once __DIR__ . '/../backend/content.php';
 require_once __DIR__ . '/../backend/mailer.php';
 require_once __DIR__ . '/../backend/invites.php';
 require_once __DIR__ . '/../backend/admin_tools.php';
+require_once __DIR__ . '/../backend/email_confirm.php';
+
+/*
+ * Protection against automated sign-ups (phase 7), all on DiSSENT's own server:
+ *  - a hidden "leave this empty" field (honeypot): people never see it, simple robots fill it in;
+ *  - a short sum to answer ("What is 4 + 7?"), kept in the session, plus at least
+ *    REGISTER_MIN_SECONDS between showing the form and sending it;
+ *  - at most REGISTRATIONS_PER_IP_PER_HOUR registrations an hour from one IP address
+ *    (auth_attempts, kind 'register'). Registrations through an invite link do not count.
+ */
+const REGISTRATIONS_PER_IP_PER_HOUR = 5;
+const REGISTER_MIN_SECONDS = 3;
+
+$registration_new_check = static function () {
+    $_SESSION['register_check'] = array('a' => random_int(2, 9), 'b' => random_int(1, 9), 't' => time());
+};
+$registration_check = $_SESSION['register_check'] ?? null;
+if (!is_array($registration_check) || !isset($registration_check['a'], $registration_check['b'], $registration_check['t'])
+    || time() - (int) $registration_check['t'] > 2 * 3600) {
+    $registration_new_check();
+    $registration_check = $_SESSION['register_check'];
+}
+
+$registration_ip_count = static function () use ($conn) {
+    try {
+        $kind = 'register';
+        $ip = auth_client_ip();
+        $stmt = mysqli_prepare($conn, 'SELECT COUNT(*) FROM auth_attempts WHERE kind = ? AND ip = ? AND created_at >= NOW() - INTERVAL 1 HOUR');
+        mysqli_stmt_bind_param($stmt, 'ss', $kind, $ip);
+        mysqli_stmt_execute($stmt);
+        $count = (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+        mysqli_stmt_close($stmt);
+        return $count;
+    } catch (Throwable $error) {
+        error_log('DiSSENT registration: limit check failed.');
+        return 0;
+    }
+};
 
 $message = '';
 $message_type = 'error';
@@ -71,7 +109,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $password = $registration_post_text('password');
         $confirm_password = $registration_post_text('confirm_password');
 
-        if ($fullname === '' || $email === '' || $organisation_choice === '' ||
+        // Robot check: the question that was shown, then a new one for the next try.
+        $registration_answer = trim($registration_post_text('robot_check'));
+        $registration_check_ok = $registration_answer !== ''
+            && $registration_answer === (string) ((int) $registration_check['a'] + (int) $registration_check['b'])
+            && time() - (int) $registration_check['t'] >= REGISTER_MIN_SECONDS;
+        $registration_new_check();
+        $registration_check = $_SESSION['register_check'];
+
+        if (!$invite && $registration_ip_count() >= REGISTRATIONS_PER_IP_PER_HOUR) {
+            $message = 'Too many accounts were registered from your internet connection in the last hour. Please try again in an hour.';
+        } elseif ($registration_post_text('leave_empty') !== '') {
+            // Honeypot filled in: a robot. Same answer as a real registration, nothing is saved.
+            auth_record_attempt('register', 'honeypot');
+            header('Location: login.php?registered=1', true, 303);
+            exit;
+        } elseif ($fullname === '' || $email === '' || $organisation_choice === '' ||
             $password === '' || $confirm_password === '') {
             $message = 'Please complete every field.';
         } elseif (preg_match('//u', $fullname) !== 1 || strpos($fullname, "\0") !== false) {
@@ -88,7 +141,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } elseif (($_POST['consent'] ?? '') !== '1') {
             // Required tick box; the time is saved in users.consent_at.
             $message = 'Please tick the box to agree to the Terms of use and confirm you have read the Privacy notice.';
+        } elseif (!$registration_check_ok) {
+            $message = 'Please answer the quick check question. It has a new sum now.';
         } else {
+            if (!$invite) {
+                auth_record_attempt('register', $email);
+            }
+            $new_user_id = 0;
             // The visitor is never told whether the email was already registered
             // (that would show who uses DiSSENT). Both cases go to Login with the same
             // message; the owner of an existing account gets an email instead.
@@ -125,28 +184,32 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 } else {
                     // Account permissions are always fixed by the server.
                     // A submitted professional category cannot grant admin access.
+                    // Through an invite the email address is already confirmed (the invite
+                    // link was emailed to it); otherwise it waits for the confirmation link.
+                    $registration_confirmed = $invite ? 1 : 0;
                     $stmt = mysqli_prepare(
                         $conn,
-                        "INSERT INTO users (fullname, email, password, role, organisation, consent_at)
-                        VALUES (?, ?, ?, 'user', ?, CURRENT_TIMESTAMP)"
+                        "INSERT INTO users (fullname, email, password, role, organisation, consent_at, email_confirmed_at)
+                        VALUES (?, ?, ?, 'user', ?, CURRENT_TIMESTAMP, IF(? = 1, CURRENT_TIMESTAMP, NULL))"
                     );
                     mysqli_stmt_bind_param(
                         $stmt,
-                        'ssss',
+                        'ssssi',
                         $fullname,
                         $email,
                         $hashed_password,
-                        $organisation
+                        $organisation,
+                        $registration_confirmed
                     );
                     if ($invite) {
                         mysqli_begin_transaction($conn);
                     }
                     mysqli_stmt_execute($stmt);
+                    $new_user_id = (int) mysqli_insert_id($conn);
 
                     // Invite: the same transaction makes the account a journalist of the
                     // organisation and uses the invite up (single use).
                     if ($invite) {
-                        $new_user_id = (int) mysqli_insert_id($conn);
                         if (!invite_redeem($invite_token, $new_user_id)) {
                             mysqli_rollback($conn);
                             throw new RuntimeException('Invite no longer valid.');
@@ -189,9 +252,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
             }
 
-            if ($registration_created) {
+            if ($registration_created && $invite) {
                 // "Welcome to DiSSENT" email. A sending problem is logged only.
                 send_welcome_email($email, $fullname);
+            } elseif ($registration_created) {
+                // "Welcome: please confirm your email" with the confirmation link (24 hours).
+                try {
+                    email_confirm_send($new_user_id, $email, $fullname, true);
+                } catch (Throwable $error) {
+                    error_log('DiSSENT registration: confirmation link not saved: ' . get_class($error));
+                }
             } elseif ($registration_existing && !register_notice_recent($email)) {
                 // "Someone tried to register with your email" (at most one per hour).
                 auth_record_attempt('register_notice', $email);
@@ -215,8 +285,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create an account - DiSSENT</title>
     <meta name="description" content="Create a free DiSSENT account to submit reports, message other journalists and follow editorial review.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/auth.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>
 </head>
 <body>
@@ -233,6 +303,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             </p>
         <?php else: ?>
             <p class="auth-intro">Register to access the DiSSENT media workspace.</p>
+            <section class="join-ways" aria-labelledby="joinWaysHeading">
+                <h2 id="joinWaysHeading">Three ways to join</h2>
+                <ul>
+                    <li><strong>Reader or member:</strong> register here, then confirm your email with the link we send you.</li>
+                    <li><strong>Journalist with MiCT or ECHO:</strong> use the invite link your organisation emailed you, not this form.</li>
+                    <li><strong>Independent journalist:</strong> register here and confirm your email, then choose &ldquo;Apply for verification&rdquo; on your Dashboard.</li>
+                </ul>
+            </section>
         <?php endif; ?>
         <p class="auth-note">All fields are required.</p>
 
@@ -347,6 +425,29 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     <?php echo password_toggle_html('register-confirm-password'); ?>
                 </div>
                 <?php echo password_match_html('register-password-match', 'register-confirm-password', 'register-password'); ?>
+            </div>
+
+            <!-- Honeypot: hidden from people and screen readers; automated sign-ups fill it in. -->
+            <div class="auth-hp" aria-hidden="true">
+                <label for="register-leave-empty">Leave this field empty</label>
+                <input type="text" id="register-leave-empty" name="leave_empty" value="" tabindex="-1" autocomplete="off">
+            </div>
+
+            <div class="auth-field">
+                <label for="register-robot-check">Quick check: what is <?php echo (int) $registration_check['a']; ?> + <?php echo (int) $registration_check['b']; ?>?</label>
+                <input
+                    class="auth-input"
+                    id="register-robot-check"
+                    type="text"
+                    name="robot_check"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="3"
+                    autocomplete="off"
+                    aria-describedby="register-robot-help"
+                    required
+                >
+                <small id="register-robot-help" class="auth-help">Type the answer in numbers. This stops automated sign-ups.</small>
             </div>
 
             <div class="auth-field auth-consent">

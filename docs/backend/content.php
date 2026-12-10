@@ -773,15 +773,22 @@ function register_notice_recent($email)
  *   super_admin    technical: site, organisations, partner admins (no report review from step 3)
  *   partner_admin  reviews reports of their organisation and the shared queue; invites journalists
  *   journalist     joined an organisation through an invite
+ *   independent_journalist  verified by the DiSSENT team after "Apply for verification"
+ *                  (migration 2026-12-10_independent_journalists.sql); like a journalist with
+ *                  no organisation, so their reports go to the shared review queue
  *   user           everyone else
+ *   deleted        deleted account
  * 'admin' is the role before the migration; it is still accepted as super admin.
  */
+const ACCOUNT_ROLES = array('user', 'journalist', 'independent_journalist', 'partner_admin', 'super_admin', 'admin', 'deleted');
 const ADMIN_PAGE_ROLES = array('super_admin', 'admin');
 const REVIEWER_ROLES = array('partner_admin');
+const JOURNALIST_ROLES = array('journalist', 'independent_journalist');
 
 /*
  * The logged-in account, read fresh from the database (never trust the session role):
- * array(id, fullname, role, organisation_id, organisation_name), or null.
+ * array(id, fullname, role, organisation_id, organisation_name, email_confirmed), or null.
+ * email_confirmed: false until the member opens the link in the confirmation email.
  */
 function account_current()
 {
@@ -794,7 +801,8 @@ function account_current()
 
     $stmt = mysqli_prepare(
         $conn,
-        "SELECT u.id, u.fullname, u.role, u.organisation_id, o.name AS organisation_name
+        "SELECT u.id, u.fullname, u.role, u.organisation_id, o.name AS organisation_name,
+                u.email_confirmed_at IS NOT NULL AS email_confirmed
          FROM users u LEFT JOIN organisations o ON o.id = u.organisation_id
          WHERE u.id = ? AND u.role <> 'deleted' LIMIT 1"
     );
@@ -814,7 +822,17 @@ function account_current()
     }
     $row['id'] = (int) $row['id'];
     $row['organisation_id'] = $row['organisation_id'] !== null ? (int) $row['organisation_id'] : null;
+    $row['email_confirmed'] = (int) $row['email_confirmed'] === 1;
     return $row;
+}
+
+// "Verified independent journalist" badge (profile, Messaging). Empty for other roles.
+function verified_badge_html($role)
+{
+    if ($role !== 'independent_journalist') {
+        return '';
+    }
+    return '<span class="verified-badge" title="Checked by the DiSSENT team"><span aria-hidden="true">&#10003;</span> Verified independent journalist</span>';
 }
 
 // Server-side role check for a page or action: 403 "no permission" page otherwise.
@@ -864,6 +882,7 @@ function account_role_label($user_id)
         'admin' => 'Super admin',
         'partner_admin' => 'Partner admin',
         'journalist' => 'Journalist',
+        'independent_journalist' => 'Verified independent journalist',
     );
 
     try {
@@ -1038,7 +1057,8 @@ function get_publications($search = "", $show_all_statuses = false)
         SELECT
             r.id, r.title, r.category, r.description,
             r.location, r.evidence, r.status, r.created_at,
-            u.fullname, u.organisation,
+            u.fullname,
+            IF(u.role = 'independent_journalist', 'Independent', u.organisation) AS organisation,
             (
                 SELECT vc.block_hash
                 FROM verification_chain vc
@@ -1466,10 +1486,21 @@ function faq_items()
                         'Press "Create account" at the top of the page.',
                         'Fill in Full name, Email address and Professional category (choose "Other" to type your own).',
                         'Create a password that meets every rule in the checklist, then type it again in Confirm password.',
-                        'Press "Register". You go to the Login page, which says "Thank you. If this email address can be used, your account is ready. You can log in now."',
-                        'Log in with your email and password.',
+                        'Answer the quick check (a small sum such as "What is 4 + 7?") and tick the box for the Terms of use and Privacy notice.',
+                        'Press "Register". You go to the Login page, which says that your account is ready and that we sent a confirmation link.',
+                        'Open the email "Confirm your email address for DiSSENT" and press "Confirm my email address". The link works once and for 24 hours.',
+                        'Log in with your email and password. You can log in before confirming, but you need to confirm before you can submit reports or send message requests.',
                     ),
                     'links' => array('register.php' => 'Create an account'),
+                ),
+                array(
+                    'q' => 'Why do I have to confirm my email address, and what if the link does not arrive?',
+                    'a' => 'Confirming shows that the email address is really yours, which keeps fake accounts out. Until you confirm, you can log in and read everything, but you cannot submit reports or send message requests. If the email does not arrive, check your spam folder. Then log in and press "Resend link" in the "Please confirm your email address" box (on your Dashboard, Reports or Messaging): we send a new link and the older ones stop working. You can ask for a new link 3 times an hour. Accounts created through an organisation invite are confirmed straight away.',
+                    'links' => array('dashboard.php' => 'Open your Dashboard'),
+                ),
+                array(
+                    'q' => 'What is the quick check on the Register page?',
+                    'a' => 'A small sum, such as "What is 4 + 7?", that you answer in numbers. It stops automated programs from creating accounts. It is checked on DiSSENT\'s own server; no outside service such as Google reCAPTCHA is used. If the answer is wrong, the page shows a new sum. To stop mass sign-ups, at most 5 accounts an hour can be registered from one internet connection; if you see "Too many accounts were registered", wait an hour and try again.',
                 ),
                 array(
                     'q' => 'What is a professional category?',
@@ -1519,7 +1550,7 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'How do I submit a report?',
-                    'a' => 'You need to be logged in.',
+                    'a' => 'You need to be logged in and to have confirmed your email address.',
                     'steps' => array(
                         'Open Reports from the menu.',
                         'In "Submit a report", fill in Report title, Category (choose from the list, or "Other" and type your own) and Report description. These are required.',
@@ -1539,7 +1570,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'How do I join a partner organisation such as MiCT or ECHO?',
-                    'a' => 'A partner admin of the organisation invites you by email. Open the link in the invite ("Accept the invite"). If you have no DiSSENT account yet, create one there: the email address is fixed to the invited one. If you already have an account with that email address, log in first and then open the link again, and press "Join". The link works once and for 7 days. After joining, your reports go to that organisation\'s partner admins for review.',
+                    'a' => 'A partner admin of the organisation invites you by email. Open the link in the invite ("Accept the invite"). If you have no DiSSENT account yet, create one there: the email address is fixed to the invited one, and it counts as confirmed. If you already have an account with that email address, log in first and then open the link again, and press "Join". The link works once and for 7 days. After joining, your reports go to that organisation\'s partner admins for review. Not with MiCT or ECHO? See "Independent journalists" below.',
                 ),
                 array(
                     'q' => 'Who reviews my report, and how?',
@@ -1549,6 +1580,38 @@ function faq_items()
                     'q' => 'Can I edit or delete a report after submitting it?',
                     'a' => 'Not at the moment. If you need to correct a report, use the Contact page and include the report ID shown under "My reports".',
                     'links' => array('contact_us.php' => 'Contact the team'),
+                ),
+            ),
+        ),
+        array(
+            'id' => 'independent',
+            'title' => 'Independent journalists',
+            'items' => array(
+                array(
+                    'q' => 'What are the ways to join DiSSENT?',
+                    'a' => 'There are three. Reader or member: register and confirm your email address. Journalist with MiCT or ECHO: use the invite link your organisation emailed you. Independent journalist (not with MiCT or ECHO): register, confirm your email address, then apply for verification.',
+                    'links' => array('register.php' => 'Create an account'),
+                ),
+                array(
+                    'q' => 'How do I apply for verification as an independent journalist?',
+                    'a' => 'You need a member account with a confirmed email address.',
+                    'steps' => array(
+                        'Log in and open your Dashboard. Next to "member account", press "Apply for verification".',
+                        'Fill in the name you publish under (a pen name is fine) and the outlets you worked for.',
+                        'Add 1 to 3 links to your published work, so the reviewer can check it is yours.',
+                        'Optionally add a referee (an editor or colleague, with a name and a way to contact them) and a short note.',
+                        'Press "Send my request". The page then shows that your request is waiting.',
+                        'You get an email with the decision. If it is declined, the email and the page show the reason, and you can apply again.',
+                    ),
+                    'links' => array('apply_verification.php' => 'Apply for verification'),
+                ),
+                array(
+                    'q' => 'Who sees my application, and how long is it kept?',
+                    'a' => 'Nothing in your application is shown publicly. Only the reviewers see it: the DiSSENT team (the super admin), and partner admins of MiCT or ECHO only if DiSSENT has switched that on. They also see your account name and email address. The details you sent (name or pen name, outlets, links, referee and note) are deleted 30 days after the decision. Only the decision itself (who decided, when, approved or declined, and the reason) stays in the administrator log.',
+                ),
+                array(
+                    'q' => 'What changes when I am verified?',
+                    'a' => 'Your account becomes "Verified independent journalist". Your Profile and your name in Messaging show the badge "Verified independent journalist", and your published reports show "Independent" next to your name. Your reports still go to the shared review list, and a partner admin still reads each one before it is published. If MiCT or ECHO later invite you, you can join them; you are then shown as their journalist instead.',
                 ),
             ),
         ),
@@ -1581,7 +1644,7 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'How do I send a secure message?',
-                    'a' => 'You need to be logged in.',
+                    'a' => 'You need to be logged in. To send a message request to someone new, you also need to have confirmed your email address.',
                     'steps' => array(
                         'Open Messaging from the menu.',
                         'To talk to someone new, press "New message", type their full email address (for example name@example.com; a name is not enough) and, if you like, a short first message, and press "Send request". When they accept, they appear in your Contacts.',
@@ -1908,6 +1971,8 @@ function account_delete($user_id)
              WHERE r.user_id = ? AND r.status <> 'Approved'",
             "DELETE FROM reports WHERE user_id = ? AND status <> 'Approved'",
             'DELETE FROM user_settings WHERE user_id = ?',
+            'DELETE FROM email_confirmations WHERE user_id = ?',
+            'DELETE FROM journalist_applications WHERE user_id = ?',
         );
 
         foreach ($statements as $sql) {

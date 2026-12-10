@@ -360,3 +360,62 @@ function send_report_status_email($email, $report_title, $published, $reason)
 
     return send_app_email($email, $subject, $content['html'], $content['text'], 'report status');
 }
+
+
+// "Confirm your email address" (phase 7). After registering ($welcome) or "Resend link".
+// The link works once and for 24 hours (backend/email_confirm.php).
+function send_email_confirmation_email($email, $fullname, $confirm_link, $welcome = false)
+{
+    $name = trim((string) $fullname) !== '' ? trim((string) $fullname) : 'there';
+    $paragraphs = array('Hello ' . $name . ',');
+    if ($welcome) {
+        $paragraphs[] = 'Welcome to DiSSENT. Your account is ready and you can log in now.';
+    }
+    $paragraphs[] = 'Please confirm your email address by pressing the button below. After that you can submit reports and send message requests. The link works once and for the next 24 hours.';
+
+    $content = email_layout(
+        $welcome ? 'Welcome to DiSSENT: please confirm your email' : 'Confirm your email address',
+        $paragraphs,
+        'Confirm my email address',
+        $confirm_link,
+        'If you did not create a DiSSENT account, you can ignore this email. Nothing happens unless the button is pressed.'
+    );
+
+    return send_app_email($email, 'Confirm your email address for DiSSENT', $content['html'], $content['text'], 'email confirmation');
+}
+
+
+// "Your verification request" (phase 7): approved or declined, with the reason when declined.
+function send_verification_outcome_email($email, $approved, $reason)
+{
+    $reason = trim((string) $reason);
+
+    if ($approved) {
+        $paragraphs = array(
+            'Good news: the DiSSENT team checked your request and you are now a verified independent journalist.',
+            'Your profile and your name in Messaging show the badge "Verified independent journalist", and your published reports show "Independent". Your reports are still read by a partner admin before they are published.',
+        );
+        if ($reason !== '') {
+            $paragraphs[] = 'Note from the reviewer: ' . $reason;
+        }
+        $heading = 'You are now a verified independent journalist';
+    } else {
+        $paragraphs = array(
+            'The DiSSENT team checked your request to be verified as an independent journalist and could not approve it this time.',
+            'Reason: ' . ($reason !== '' ? $reason : '(no reason given)'),
+            'You keep your member account and can still submit reports. You can apply again with more examples of your published work.',
+        );
+        $heading = 'Your verification request was not approved';
+    }
+    $paragraphs[] = 'The details you sent with the request are deleted 30 days after this decision.';
+
+    $content = email_layout(
+        $heading,
+        $paragraphs,
+        'Open DiSSENT',
+        app_page_url('apply_verification.php'),
+        'You get this email because you applied for verification on DiSSENT.'
+    );
+
+    return send_app_email($email, $heading, $content['html'], $content['text'], 'verification outcome');
+}

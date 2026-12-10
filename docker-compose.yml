@@ -59,6 +59,9 @@ services:
       AI_ENABLED: ${AI_ENABLED:-0}
       AI_SERVICE_URL: ${AI_SERVICE_URL:-http://ai:8000}
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-5}
+      # Independent journalists: 1 = partner admins can also decide verification requests
+      # on the Review page. 0 (default) = only the super admin decides.
+      PARTNER_ADMINS_VERIFY_JOURNALISTS: ${PARTNER_ADMINS_VERIFY_JOURNALISTS:-0}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

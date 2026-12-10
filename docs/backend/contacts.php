@@ -20,6 +20,7 @@ require_once __DIR__ . '/messages.php';
 const CONTACT_REQUEST_REPLY = 'Request sent. If this person has a DiSSENT account, they will see your request.';
 const CONTACT_EMAIL_INVALID = 'Please type their full email address, e.g. name@example.com';
 const CONTACT_REQUEST_LIMIT_REPLY = 'You have reached the limit for new message requests. Please try again later.';
+const CONTACT_CONFIRM_FIRST = 'Please confirm your email address before sending message requests. Use "Resend link" if you need a new link.';
 const CONTACT_REQUESTS_PER_DAY = 20;
 const CONTACT_REQUESTS_PER_ADDRESS_PER_WEEK = 5;
 const CONTACT_FIRST_MESSAGE_MAX = 500;
@@ -91,7 +92,7 @@ function contacts_count($user_id)
 function contacts_incoming_requests($user_id)
 {
     return messages_rows(
-        "SELECT c.id, u.fullname, u.organisation, c.created_at,
+        "SELECT c.id, u.fullname, u.role, u.organisation, c.created_at,
                 m.status AS message_status, m.message
          FROM contacts c
          JOIN users u ON u.id = c.requester_id AND u.role <> 'deleted'
@@ -114,6 +115,12 @@ function contacts_send_request($requester_id, $email, $text)
 {
     $email = trim((string) $email);
     $text = trim((string) $text);
+
+    // Only members who confirmed their email address can send requests (phase 7).
+    $confirmed = messages_rows('SELECT email_confirmed_at IS NOT NULL AS ok FROM users WHERE id = ?', 'i', array((int) $requester_id));
+    if ((int) ($confirmed[0]['ok'] ?? 0) !== 1) {
+        return array('ok' => false, 'message' => CONTACT_CONFIRM_FIRST);
+    }
 
     if ($email === '' || strlen($email) > 255 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
         return array('ok' => false, 'message' => CONTACT_EMAIL_INVALID, 'field' => 'email');

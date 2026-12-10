@@ -61,6 +61,7 @@ $report_query = static function (
  */
 $is_admin = false;
 $reviewer_organisation_id = 0;
+$current_account = null;
 
 try {
     $current_account = account_current();
@@ -71,6 +72,10 @@ try {
 } catch (Throwable $exception) {
     error_log('DiSSENT: report reviewer permission check failed.');
 }
+
+// Reports can only be submitted once the email address is confirmed (phase 7).
+require_once __DIR__ . '/../backend/email_confirm.php';
+$email_confirmed = is_array($current_account) && $current_account['email_confirmed'];
 
 /* Validate that the storage folder is outside the public web folder. */
 $private_directory = static function ($create = false) use (
@@ -255,6 +260,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] =
             'The upload was larger than the server allows (8 MB for the whole form). '
             . 'Choose a PDF of up to 5 MB and try again.';
+    } elseif (!$email_confirmed) {
+        verify_csrf();
+        $errors[] = 'Please confirm your email address before submitting a report. Use "Resend link" if you need a new link.';
     } else {
         verify_csrf();
 
@@ -620,7 +628,7 @@ try {
     <title>Reports - DiSSENT</title>
     <meta name="description" content="Submit a report with an optional PDF and follow its editorial review status.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
     <link rel="stylesheet" href="../assets/css/reports.css?v=3">
 </head>
 <body>
@@ -658,6 +666,9 @@ try {
         <section class="reports-section" aria-labelledby="submitHeading">
             <div class="report-card">
                 <h2 id="submitHeading">Submit a report</h2>
+                <?php if (!$email_confirmed): ?>
+                    <?php echo email_confirm_notice_html('submit reports', 'reports.php'); ?>
+                <?php else: ?>
                 <p>Your submission will be marked as pending review.</p>
 
                 <form
@@ -764,6 +775,7 @@ try {
                         Submit for review
                     </button>
                 </form>
+                <?php endif; ?>
             </div>
         </section>
     <?php endif; ?>

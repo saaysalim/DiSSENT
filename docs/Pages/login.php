@@ -62,7 +62,7 @@ if (
     ($_GET['registered'] ?? '') === '1'
 ) {
     // Set by register.php. The same text whether or not the email was new.
-    $message = 'Thank you. If this email address can be used, your account is ready. You can log in now.';
+    $message = 'Thank you. If this email address can be used, your account is ready and we sent a confirmation link to it (it works for 24 hours). You can log in now; confirm your email to submit reports and send message requests.';
     $message_type = 'success';
 } elseif (
     ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' &&
@@ -301,8 +301,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - DiSSENT</title>
     <meta name="description" content="Log in to DiSSENT to submit reports, read your messages and use your dashboard.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=5">
-    <link rel="stylesheet" href="../assets/css/auth.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=6">
+    <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>
 </head>
 <body>
