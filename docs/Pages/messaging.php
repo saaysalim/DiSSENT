@@ -73,7 +73,11 @@ $contact_form = $_SESSION['contact_form'] ?? array();
 unset($_SESSION['contact_notice'], $_SESSION['contact_form']);
 $contact_notice = is_array($contact_notice) && count($contact_notice) === 2 ? $contact_notice : null;
 $contact_form = is_array($contact_form) ? $contact_form : array();
-$new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contacts === array() && $requests === array());
+// Name search results from contact_request.php (plan phase 3), shown once under the box.
+$contact_search = $_SESSION['contact_search'] ?? null;
+unset($_SESSION['contact_search']);
+$contact_search = is_array($contact_search) && isset($contact_search['people']) ? $contact_search : null;
+$new_request_open = isset($_GET['new']) || $contact_form !== array() || $contact_search !== null || ($contacts === array() && $requests === array());
 ?>
 
 <!DOCTYPE html>
@@ -83,9 +87,9 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Messaging - DiSSENT</title>
-<meta name="description" content="Message your DiSSENT contacts. New contacts are added by message request; nobody can browse the list of members.">
+<meta name="description" content="Message your DiSSENT contacts. Find people by name or email address; they accept your request before you can write.">
 <link rel="stylesheet" href="../assets/css/base.css?v=9">
-<link rel="stylesheet" href="../assets/css/messaging.css?v=7">
+<link rel="stylesheet" href="../assets/css/messaging.css?v=8">
 </head>
 
 <body>
@@ -95,8 +99,8 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
 <main id="main-content" tabindex="-1" class="messaging-page">
 
 <section class="page-hero page-hero--compact" aria-labelledby="messagingHeading">
-    <h1 id="messagingHeading">Secure Messaging</h1>
-    <p>Communicate securely with trusted journalists, media organisations and verification partners.</p>
+    <h1 id="messagingHeading">Messaging</h1>
+    <p>Write to journalists, media organisations and verification partners you know. Messages are not end-to-end encrypted, so do not send anything that would put someone in danger.</p>
 </section>
 
 <?php if ($contact_notice !== null): ?>
@@ -109,7 +113,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
 
     <div class="conversation-list">
 
-        <!-- New contacts: by exact email address only. The answer is always the same. -->
+        <!-- New contacts: by name (search, plan phase 3) or by exact email address (always the same answer). -->
         <details class="new-request" id="newRequest"<?php echo $new_request_open ? ' open' : ''; ?>>
             <summary>New message</summary>
             <?php if (!$email_confirmed): ?>
@@ -120,20 +124,56 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
             <!-- novalidate: messaging.js shows our own message next to the box instead of the browser's bubble. -->
             <form action="contact_request.php" method="POST" class="new-request__form" id="newRequestForm" novalidate>
                 <?php echo csrf_field(); ?>
-                <label for="requestEmail">Their email address</label>
-                <input type="email" id="requestEmail" name="email" required maxlength="255"
-                    autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="email"
-                    placeholder="name@example.com"
+                <label for="requestEmail">Name or email</label>
+                <input type="text" id="requestEmail" name="who" required maxlength="255"
+                    autocomplete="off" autocapitalize="off" spellcheck="false"
+                    placeholder="Name or email address"
                     aria-describedby="requestEmailError requestEmailHelp"<?php echo $email_error !== '' ? ' aria-invalid="true"' : ''; ?>
                     value="<?php echo e((string) ($contact_form['email'] ?? '')); ?>">
-                <p id="requestEmailError" class="new-request__error" role="alert"<?php echo $email_error !== '' ? '' : ' hidden'; ?>><?php echo e($email_error !== '' ? $email_error : CONTACT_EMAIL_INVALID); ?></p>
-                <small id="requestEmailHelp">Type the full address exactly. DiSSENT does not search, suggest or show members.</small>
+                <p id="requestEmailError" class="new-request__error" role="alert"<?php echo $email_error !== '' ? '' : ' hidden'; ?>><?php echo e($email_error !== '' ? $email_error : CONTACT_WHO_INVALID); ?></p>
+                <small id="requestEmailHelp">Type at least 3 letters of a name to see matching members (name and organisation only), or their full email address. Email addresses are never shown.</small>
                 <label for="requestMessage">First message (optional)</label>
                 <textarea id="requestMessage" name="message" rows="3" maxlength="500"
                     aria-describedby="requestMessageHelp"><?php echo e((string) ($contact_form['message'] ?? '')); ?></textarea>
                 <small id="requestMessageHelp">They see your name, professional category and this message, and choose whether to accept. Messages with personal details are checked by an administrator first.</small>
-                <button type="submit" class="btn-primary">Send request</button>
+                <button type="submit" class="btn-primary">Search or send request</button>
             </form>
+            <?php if ($contact_search !== null): ?>
+                <section class="people-results" id="searchResults" aria-labelledby="searchResultsHeading" tabindex="-1">
+                    <h3 id="searchResultsHeading">Members named &ldquo;<?php echo e($contact_search['term']); ?>&rdquo;</h3>
+                    <?php if (!$contact_search['people']): ?>
+                        <p class="people-results__empty">Nobody found. Check the spelling, or type their full email address: members can hide from name search.</p>
+                    <?php else: ?>
+                        <ul>
+                            <?php foreach ($contact_search['people'] as $person): ?>
+                                <li class="people-result">
+                                    <span class="people-result__text">
+                                        <strong><?php echo e($person['fullname']); ?></strong>
+                                        <small><?php echo e($person['organisation'] ?? 'Member'); ?></small>
+                                        <?php echo verified_badge_html($person['role']); ?>
+                                    </span>
+                                    <?php if ($person['relation'] === 'contact'): ?>
+                                        <a class="btn-secondary people-result__action" href="messaging.php?user=<?php echo (int) $person['id']; ?>#chatArea">Open chat</a>
+                                    <?php elseif ($person['relation'] === 'sent'): ?>
+                                        <span class="people-result__state">Request sent</span>
+                                    <?php elseif ($person['relation'] === 'received'): ?>
+                                        <a class="btn-secondary people-result__action" href="#requestsHeading">They asked you</a>
+                                    <?php else: ?>
+                                        <form action="contact_request.php" method="POST" class="people-result__action">
+                                            <?php echo csrf_field(); ?>
+                                            <input type="hidden" name="action" value="request_user">
+                                            <input type="hidden" name="user_id" value="<?php echo (int) $person['id']; ?>">
+                                            <input type="hidden" name="message" value="<?php echo e((string) $contact_search['message']); ?>">
+                                            <button type="submit" class="btn-primary">Send request<span class="visually-hidden"> to <?php echo e($person['fullname']); ?></span></button>
+                                        </form>
+                                    <?php endif; ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <p class="people-results__note">They must accept before you can write to each other.<?php echo trim((string) $contact_search['message']) !== '' ? ' Your first message is sent with the request.' : ''; ?></p>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
             <?php endif; ?>
         </details>
 
@@ -175,7 +215,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
         <input type="search" id="contactSearch" class="contact-search" placeholder="Search your contacts by name" autocomplete="off"<?php echo $contacts === array() ? ' hidden' : ''; ?>>
 
         <?php if ($contacts === array()): ?>
-            <p class="no-contacts">You have no contacts yet. To add someone, type their email address under New message.</p>
+            <p class="no-contacts">You have no contacts yet. To add someone, open New message and type their name (at least 3 letters) or their full email address. They accept your request, then you can write to each other.</p>
         <?php endif; ?>
 
         <div id="contactListItems">
@@ -206,7 +246,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
             <?php } ?>
         </div>
 
-        <p id="noContactsFound" class="no-message" hidden>No contacts match your search. To add someone new, use their email address under New message.</p>
+        <p id="noContactsFound" class="no-message" hidden>No contacts match your search. To add someone new, search their name or type their email address under New message.</p>
 
     </div>
 
@@ -349,6 +389,6 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || ($contac
 
 <?php include("../includes/footer.php"); ?>
 
-<script src="../assets/JavaScript/messaging.js?v=4"></script>
+<script src="../assets/JavaScript/messaging.js?v=5"></script>
 </body>
 </html>

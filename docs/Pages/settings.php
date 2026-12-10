@@ -24,6 +24,7 @@ unset($_SESSION['settings_flash']);
 $flash_messages = array(
     'language_saved' => array('language', 'Your language preference was saved.'),
     'notifications_saved' => array('notifications', 'Your notification preferences were saved.'),
+    'search_saved' => array('findme', 'Saved.'),
     'password_saved' => array('password', 'Password changed successfully.'),
 );
 
@@ -57,7 +58,7 @@ if (!$account) {
 }
 
 $settings_available = true;
-$settings = array('language' => 'en', 'notify_report_updates' => 1, 'notify_messages' => 1);
+$settings = array('language' => 'en', 'notify_report_updates' => 1, 'notify_messages' => 1, 'hide_from_name_search' => 0);
 
 try {
     $settings = get_user_settings($user_id);
@@ -102,6 +103,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } catch (Throwable $error) {
                 error_log('DiSSENT: notification save failed: ' . get_class($error));
                 $notices['notifications'] = array('error', 'Your notification preferences could not be saved. Please try again later.');
+            }
+        }
+    } elseif ($action === 'save_name_search') {
+        // Plan phase 3: "Hide me from name search" (Messaging).
+        if (!$settings_available) {
+            $notices['findme'] = array('error', 'Settings cannot be saved right now. Please try again later.');
+        } else {
+            try {
+                save_user_setting_values($user_id, array('hide_from_name_search' => isset($_POST['hide_from_name_search']) ? 1 : 0));
+                $redirect_with('search_saved');
+            } catch (Throwable $error) {
+                error_log('DiSSENT: name search setting save failed: ' . get_class($error));
+                $notices['findme'] = array('error', 'Your choice could not be saved. Please try again later.');
             }
         }
     } elseif ($action === 'change_password') {
@@ -216,6 +230,7 @@ $notice_html = static function ($key) use ($notices) {
                 <li><a href="#password">Change password</a></li>
                 <li><a href="#language">Language</a></li>
                 <li><a href="#notifications">Notifications</a></li>
+                <li><a href="#findme">Name search</a></li>
                 <li><a href="#delete">Delete account</a></li>
             </ul>
         </nav>
@@ -338,12 +353,37 @@ $notice_html = static function ($key) use ($notices) {
                             <input type="checkbox" name="notify_messages" value="1" <?php echo $settings['notify_messages'] ? 'checked' : ''; ?>>
                             <span>
                                 <strong>New messages</strong>
-                                <small>When someone sends you a secure message.</small>
+                                <small>When someone sends you a message.</small>
                             </span>
                         </label>
                     </fieldset>
 
                     <button type="submit" class="auth-submit" data-busy-text="Saving…" <?php echo $settings_available ? '' : 'disabled'; ?>>Save notifications</button>
+                </form>
+            </section>
+
+            <!-- Finding you in Messaging (plan phase 3) -->
+            <section class="auth-card settings-card" id="findme" aria-labelledby="findmeHeading">
+                <h2 id="findmeHeading">Finding you in Messaging</h2>
+                <p class="auth-intro">Other members can find you by typing your name in Messaging. They see your name and organisation, never your email address, and you choose whether to accept their request.</p>
+                <?php echo $notice_html('findme'); ?>
+
+                <form method="POST" action="settings.php#findme" class="auth-form" data-auth-form>
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="action" value="save_name_search">
+
+                    <fieldset class="settings-options" <?php echo $settings_available ? '' : 'disabled'; ?>>
+                        <legend class="visually-hidden">Name search</legend>
+                        <label class="settings-check">
+                            <input type="checkbox" name="hide_from_name_search" value="1" <?php echo !empty($settings['hide_from_name_search']) ? 'checked' : ''; ?>>
+                            <span>
+                                <strong>Hide me from name search</strong>
+                                <small>For people who want to be found only by their exact email address.</small>
+                            </span>
+                        </label>
+                    </fieldset>
+
+                    <button type="submit" class="auth-submit" data-busy-text="Saving…" <?php echo $settings_available ? '' : 'disabled'; ?>>Save</button>
                 </form>
             </section>
 

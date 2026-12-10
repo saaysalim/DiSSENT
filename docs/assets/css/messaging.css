@@ -1061,3 +1061,74 @@
     color: #10244d;
     font-weight: 700;
 }
+
+/* Find people by name (plan phase 3): results under "New message". */
+.people-results {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #d9e1ee;
+}
+
+.people-results:focus {
+    outline: none;
+}
+
+.people-results h3 {
+    margin: 0 0 0.6rem;
+    color: var(--primary-color);
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.people-results ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.people-result {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid #d9e1ee;
+    border-radius: 0.6rem;
+    background: #fff;
+}
+
+.people-result__text {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.people-result__text small {
+    color: var(--muted-text);
+}
+
+.people-result__text .verified-badge {
+    justify-self: start;
+}
+
+.people-result__action,
+.people-result__action .btn-primary {
+    width: 100%;
+}
+
+.people-result__state {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted-text);
+    font-weight: 600;
+}
+
+.people-results__empty,
+.people-results__note {
+    margin: 0.6rem 0 0;
+    color: var(--muted-text);
+    font-size: 0.9rem;
+}
+

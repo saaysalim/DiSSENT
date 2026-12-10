@@ -1664,7 +1664,7 @@ function faq_items()
                     'a' => 'You need to be logged in. To send a message request to someone new, you also need to have confirmed your email address.',
                     'steps' => array(
                         'Open Messaging from the menu.',
-                        'To talk to someone new, press "New message", type their full email address (for example name@example.com; a name is not enough) and, if you like, a short first message, and press "Send request". When they accept, they appear in your Contacts.',
+                        'To talk to someone new, press "New message", type their name (at least 3 letters) or their full email address, add a short first message if you like, and press "Search or send request". For a name, choose the right person from the list and press "Send request". When they accept, they appear in your Contacts.',
                         'Choose a person from your Contacts list, or type part of their name in "Search your contacts". The people you talked to most recently are at the top, and a number shows how many new messages they sent you. On a phone the chat opens on its own screen; press "All contacts" to go back.',
                         'Type your message in the box at the bottom. You can also attach one file.',
                         'Press the send button (paper plane). Your message appears in the conversation. Some messages are reviewed before the other person sees them.',
@@ -1689,11 +1689,11 @@ function faq_items()
                 ),
                 array(
                     'q' => 'Who can I message?',
-                    'a' => 'Only your contacts: people who accepted your message request, or whose request you accepted. Conversations you already had stay in your contacts. To add someone, press "New message" in Messaging and type their exact email address. DiSSENT never shows a list of members and never suggests people, so nobody can use it to find out who uses DiSSENT: you always see the same answer, "Request sent. If this person has a DiSSENT account, they will see your request.", whether or not the address has an account. You can send up to 20 requests a day, and up to 5 a week to the same address.',
+                    'a' => 'Only your contacts: people who accepted your message request, or whose request you accepted. Conversations you already had stay in your contacts. To add someone, press "New message" in Messaging and type their name or their exact email address. A name search shows up to 10 members with their name and organisation, never their email address; members can switch this off in Settings ("Hide me from name search"). By email address you always see the same answer, "Request sent. If this person has a DiSSENT account, they will see your request.", whether or not the address has an account. There is no list of all members to browse. You can send up to 20 requests a day, and up to 5 a week to the same address.',
                 ),
                 array(
                     'q' => 'How do I find someone to message?',
-                    'a' => 'Type their full email address under "New message" in Messaging, for example name@example.com. DiSSENT does not show a list of members, so you need to know the address; you always get the same answer, so nobody can use it to find out who has an account.',
+                    'a' => 'Open "New message" in Messaging and type at least 3 letters of their name, or their full email address. A name search shows up to 10 members with their name and organisation (never their email address); choose the right person and press "Send request". Members who switched on "Hide me from name search" in Settings, and people who blocked you, are not shown; you can still reach them by their exact email address. You can search 20 times a minute, and the person must accept your request before you can write to each other.',
                     'links' => array('messaging.php' => 'Open Messaging'),
                 ),
                 array(
@@ -1738,7 +1738,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'Who can see my name?',
-                    'a' => 'Other members see your name and professional category only if they are your contact, or if you send them a message request. Your email address is never shown to other members, and there is no list of members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked "Show my name publicly"; otherwise the byline is "DiSSENT contributor". You can change this for each report under "My reports".',
+                    'a' => 'Other members see your name and professional category only if they are your contact, or if you send them a message request. Members can also find you by typing your name in Messaging (they see your name and organisation), unless you switch on "Hide me from name search" in Settings. Your email address is never shown to other members, and there is no list of all members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked "Show my name publicly"; otherwise the byline is "DiSSENT contributor". You can change this for each report under "My reports".',
                 ),
                 array(
                     'q' => 'Who can see my messages?',
@@ -1793,11 +1793,12 @@ function get_user_settings($user_id)
         'language' => 'en',
         'notify_report_updates' => 1,
         'notify_messages' => 1,
+        'hide_from_name_search' => 0,   // plan phase 3: not found by name in Messaging
     );
 
     $stmt = mysqli_prepare(
         $conn,
-        'SELECT language, notify_report_updates, notify_messages
+        'SELECT language, notify_report_updates, notify_messages, hide_from_name_search
          FROM user_settings WHERE user_id = ? LIMIT 1'
     );
 
@@ -1820,6 +1821,7 @@ function get_user_settings($user_id)
         $settings['language'] = (string) $row['language'];
         $settings['notify_report_updates'] = (int) $row['notify_report_updates'];
         $settings['notify_messages'] = (int) $row['notify_messages'];
+        $settings['hide_from_name_search'] = (int) $row['hide_from_name_search'];
     }
 
     return $settings;
@@ -1835,12 +1837,13 @@ function save_user_setting_values($user_id, $values)
 
     $stmt = mysqli_prepare(
         $conn,
-        'INSERT INTO user_settings (user_id, language, notify_report_updates, notify_messages)
-         VALUES (?, ?, ?, ?)
+        'INSERT INTO user_settings (user_id, language, notify_report_updates, notify_messages, hide_from_name_search)
+         VALUES (?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE
              language = VALUES(language),
              notify_report_updates = VALUES(notify_report_updates),
-             notify_messages = VALUES(notify_messages)'
+             notify_messages = VALUES(notify_messages),
+             hide_from_name_search = VALUES(hide_from_name_search)'
     );
 
     if (!$stmt) {
@@ -1851,8 +1854,9 @@ function save_user_setting_values($user_id, $values)
     $language = (string) $merged['language'];
     $notify_reports = (int) $merged['notify_report_updates'];
     $notify_messages = (int) $merged['notify_messages'];
+    $hide_from_name_search = (int) $merged['hide_from_name_search'] === 1 ? 1 : 0;
 
-    mysqli_stmt_bind_param($stmt, 'isii', $user_id, $language, $notify_reports, $notify_messages);
+    mysqli_stmt_bind_param($stmt, 'isiii', $user_id, $language, $notify_reports, $notify_messages, $hide_from_name_search);
     $ok = mysqli_stmt_execute($stmt);
     mysqli_stmt_close($stmt);
 

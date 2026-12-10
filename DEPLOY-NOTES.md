@@ -5,6 +5,20 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
+## Plan phase 3 – Find people by name or email (10/12/2026)
+
+**Run the migration** (safe to run twice):
+
+```powershell
+Get-Content .\database\migrations\2026-12-10_name_search.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+```
+
+It adds `user_settings.hide_from_name_search` (default 0). No new files besides the migration, no new
+`.env` settings, no container changes. Members are findable by name by default; tell existing
+members about "Settings → Hide me from name search" when this goes live.
+
+---
+
 ## Plan phase 5 – Round "Back to top" button (10/12/2026)
 
 Only CSS and JavaScript (`docs/assets/css/base.css`, `docs/assets/JavaScript/app.js`,

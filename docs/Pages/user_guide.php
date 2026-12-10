@@ -86,7 +86,7 @@ $guide = array(
         'title' => 'Send messages and files',
         'steps' => array(
             'Open Messaging. You only see your contacts: people who accepted your message request, or whose request you accepted. The people you talked to most recently are at the top; a red number shows new messages and new requests.',
-            'To add someone, press "New message", type their full email address (for example name@example.com; a name is not enough) and, if you like, a short first message, then press "Send request". You always see the same answer, so nobody can use it to find out who has an account. When they accept, they appear in your contacts.',
+            'To add someone, press "New message" and type at least 3 letters of their name, or their full email address, plus a short first message if you like. Press "Search or send request". For a name, choose the right person from the list (name and organisation only) and press "Send request". When they accept, they appear in your contacts. To be found only by your email address, switch on "Hide me from name search" in Settings.',
             'Requests sent to you appear under "Message requests" with the person\'s name, professional category and first message. Choose Accept, Decline or Block. The sender is not told if you decline or block.',
             'Choose a contact. With many contacts, type part of a name in "Search your contacts". On a phone the chat opens on its own screen; "All contacts" takes you back.',
             'Type your message. You can attach one JPG, PNG, WebP or PDF of up to 5 MB.',

@@ -20,6 +20,7 @@ require_once __DIR__ . '/messages.php';
 const CONTACT_REQUEST_REPLY = 'Request sent. If this person has a DiSSENT account, they will see your request.';
 const CONTACT_EMAIL_INVALID = 'Please type their full email address, e.g. name@example.com';
 const CONTACT_REQUEST_LIMIT_REPLY = 'You have reached the limit for new message requests. Please try again later.';
+const CONTACT_WHO_INVALID = 'Type at least 3 letters of their name, or their full email address, e.g. name@example.com';
 const CONTACT_CONFIRM_FIRST = 'Please confirm your email address before sending message requests. Use "Resend link" if you need a new link.';
 const CONTACT_REQUESTS_PER_DAY = 20;
 const CONTACT_REQUESTS_PER_ADDRESS_PER_WEEK = 5;
@@ -158,6 +159,20 @@ function contacts_send_request($requester_id, $email, $text)
         return $neutral;
     }
 
+    contacts_request_core($requester_id, $target_id, $text);
+    return $neutral;
+}
+
+
+/*
+ * Creates (or answers) the request between two existing members and sends the optional
+ * first message. Used for an exact email address and for a person chosen from the name
+ * search (plan phase 3). Never tells the requester more than "Request sent".
+ */
+function contacts_request_core($requester_id, $target_id, $text)
+{
+    $neutral = array('ok' => true, 'message' => CONTACT_REQUEST_REPLY);
+
     try {
         $action = messages_transaction(function () use ($requester_id, $target_id) {
             $pair = contacts_pair($requester_id, $target_id, 'FOR UPDATE');
@@ -227,6 +242,125 @@ function contacts_send_request($requester_id, $email, $text)
     }
 
     return $neutral;
+}
+
+
+/* -------------------------------------------------
+   Find people by name (plan phase 3, 10/12/2026; migration 2026-12-10_name_search.sql)
+   Logged-in members type at least 3 letters of a name and see up to 10 members: name and
+   organisation only, never the email address. Not shown: deleted accounts, accounts whose
+   email is not confirmed, members who switched on "Hide me from name search" (Settings),
+   and anyone who blocked the searcher. At most CONTACT_SEARCHES_PER_MINUTE searches a minute.
+   Choosing a person sends a message request; they must accept before you can write.
+------------------------------------------------- */
+
+const CONTACT_SEARCHES_PER_MINUTE = 20;
+const CONTACT_SEARCH_MIN = 3;
+const CONTACT_SEARCH_RESULTS = 10;
+
+// SQL condition: member u may be found by name by member ? (one parameter: the searcher's id).
+function contacts_findable_sql()
+{
+    return "u.role <> 'deleted' AND u.email_confirmed_at IS NOT NULL
+            AND COALESCE(s.hide_from_name_search, 0) = 0
+            AND NOT EXISTS (SELECT 1 FROM contacts b WHERE b.requester_id = ? AND b.addressee_id = u.id AND b.status = 'blocked')";
+}
+
+/*
+ * Returns array('status' => 'ok'|'short'|'limited', 'people' => list of array(id, fullname, role,
+ * organisation, relation)). relation: 'contact', 'sent' (my request waits), 'received'
+ * (their request waits for me) or '' (none yet).
+ */
+function contacts_name_search($user_id, $term)
+{
+    global $conn;
+
+    $user_id = (int) $user_id;
+    $term = trim(preg_replace('/\s+/u', ' ', is_string($term) ? $term : ''));
+    if (preg_match('//u', $term) !== 1 || mb_strlen($term, 'UTF-8') < CONTACT_SEARCH_MIN || mb_strlen($term, 'UTF-8') > 100) {
+        return array('status' => 'short', 'people' => array());
+    }
+
+    // 20 searches a minute per account (auth_attempts; no search text is saved).
+    $kind = 'name_search';
+    $key = auth_email_hash('user-' . $user_id);
+    $recent = messages_rows('SELECT COUNT(*) AS n FROM auth_attempts WHERE kind = ? AND email_hash = ? AND created_at >= NOW() - INTERVAL 1 MINUTE', 'ss', array($kind, $key));
+    if ((int) $recent[0]['n'] >= CONTACT_SEARCHES_PER_MINUTE) {
+        return array('status' => 'limited', 'people' => array());
+    }
+    auth_record_attempt($kind, 'user-' . $user_id);
+
+    $like = '%' . addcslashes($term, '%_\\') . '%';
+    $starts = addcslashes($term, '%_\\') . '%';
+    $rows = messages_rows(
+        "SELECT u.id, u.fullname, u.role,
+                CASE WHEN o.id IS NOT NULL AND u.role IN ('journalist', 'partner_admin') THEN o.name
+                     WHEN u.role = 'independent_journalist' THEN 'Independent'
+                     ELSE NULLIF(TRIM(u.organisation), '') END AS organisation,
+                CASE WHEN c.status = 'accepted' THEN 'contact'
+                     WHEN c.status = 'pending' AND c.requester_id = ? THEN 'sent'
+                     WHEN c.status = 'pending' THEN 'received'
+                     ELSE '' END AS relation
+         FROM users u
+         LEFT JOIN user_settings s ON s.user_id = u.id
+         LEFT JOIN organisations o ON o.id = u.organisation_id
+         LEFT JOIN contacts c ON c.user_low = LEAST(u.id, ?) AND c.user_high = GREATEST(u.id, ?)
+         WHERE u.id <> ? AND u.fullname LIKE ? AND " . contacts_findable_sql() . "
+         ORDER BY (u.fullname LIKE ?) DESC, u.fullname ASC, u.id ASC
+         LIMIT " . CONTACT_SEARCH_RESULTS,
+        'iiiisis',
+        array($user_id, $user_id, $user_id, $user_id, $like, $user_id, $starts)
+    );
+    return array('status' => 'ok', 'people' => $rows);
+}
+
+/*
+ * "Send request" next to a person from the name search. The person is checked again on the
+ * server (they could have hidden themselves or blocked the searcher in the meantime, or the id
+ * could be made up). Same limits as requests by email address.
+ */
+function contacts_send_request_to_user($requester_id, $target_id, $text)
+{
+    $requester_id = (int) $requester_id;
+    $target_id = (int) $target_id;
+    $text = trim((string) $text);
+
+    $confirmed = messages_rows('SELECT email_confirmed_at IS NOT NULL AS ok FROM users WHERE id = ?', 'i', array($requester_id));
+    if ((int) ($confirmed[0]['ok'] ?? 0) !== 1) {
+        return array('ok' => false, 'message' => CONTACT_CONFIRM_FIRST);
+    }
+    if (preg_match('//u', $text) !== 1) {
+        return array('ok' => false, 'message' => 'The message contains characters that cannot be sent.');
+    }
+    if (mb_strlen($text, 'UTF-8') > CONTACT_FIRST_MESSAGE_MAX) {
+        return array('ok' => false, 'message' => 'Please keep the first message within 500 characters.');
+    }
+
+    $target = $target_id > 0 && $target_id !== $requester_id ? messages_rows(
+        'SELECT u.id, u.email FROM users u LEFT JOIN user_settings s ON s.user_id = u.id WHERE u.id = ? AND ' . contacts_findable_sql(),
+        'ii',
+        array($target_id, $requester_id)
+    ) : array();
+    if (!$target) {
+        return array('ok' => false, 'message' => 'This person cannot be found any more. Search again, or use their exact email address.');
+    }
+
+    // The same limits as a request by email address (counted per address).
+    $hash = hash('sha256', strtolower((string) $target[0]['email']));
+    $counts = messages_rows(
+        'SELECT SUM(created_at >= NOW() - INTERVAL 1 DAY) AS today,
+                SUM(email_hash = ? AND created_at >= NOW() - INTERVAL 7 DAY) AS this_address
+         FROM contact_request_log WHERE requester_id = ?',
+        'si',
+        array($hash, $requester_id)
+    )[0];
+    if ((int) $counts['today'] >= CONTACT_REQUESTS_PER_DAY || (int) $counts['this_address'] >= CONTACT_REQUESTS_PER_ADDRESS_PER_WEEK) {
+        return array('ok' => false, 'message' => CONTACT_REQUEST_LIMIT_REPLY);
+    }
+    mysqli_stmt_close(messages_query('INSERT INTO contact_request_log (requester_id, email_hash) VALUES (?, ?)', 'is', array($requester_id, $hash)));
+
+    contacts_request_core($requester_id, $target_id, $text);
+    return array('ok' => true, 'message' => 'Request sent. When they accept, they appear in your contacts.');
 }
 
 

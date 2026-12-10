@@ -158,7 +158,7 @@
         {
             "id": "messaging-how-do-i-send-a-message",
             "section": "messaging",
-            "text": "How do I send a message?\nYou need to be logged in. To send a message request to someone new, you also need to have confirmed your email address.\nOpen Messaging from the menu.\nTo talk to someone new, press \"New message\", type their full email address (for example name@example.com; a name is not enough) and, if you like, a short first message, and press \"Send request\". When they accept, they appear in your Contacts.\nChoose a person from your Contacts list, or type part of their name in \"Search your contacts\". The people you talked to most recently are at the top, and a number shows how many new messages they sent you. On a phone the chat opens on its own screen; press \"All contacts\" to go back.\nType your message in the box at the bottom. You can also attach one file.\nPress the send button (paper plane). Your message appears in the conversation. Some messages are reviewed before the other person sees them."
+            "text": "How do I send a message?\nYou need to be logged in. To send a message request to someone new, you also need to have confirmed your email address.\nOpen Messaging from the menu.\nTo talk to someone new, press \"New message\", type their name (at least 3 letters) or their full email address, add a short first message if you like, and press \"Search or send request\". For a name, choose the right person from the list and press \"Send request\". When they accept, they appear in your Contacts.\nChoose a person from your Contacts list, or type part of their name in \"Search your contacts\". The people you talked to most recently are at the top, and a number shows how many new messages they sent you. On a phone the chat opens on its own screen; press \"All contacts\" to go back.\nType your message in the box at the bottom. You can also attach one file.\nPress the send button (paper plane). Your message appears in the conversation. Some messages are reviewed before the other person sees them."
         },
         {
             "id": "messaging-what-do-the-message-statuses-mean",
@@ -183,12 +183,12 @@
         {
             "id": "messaging-who-can-i-message",
             "section": "messaging",
-            "text": "Who can I message?\nOnly your contacts: people who accepted your message request, or whose request you accepted. Conversations you already had stay in your contacts. To add someone, press \"New message\" in Messaging and type their exact email address. DiSSENT never shows a list of members and never suggests people, so nobody can use it to find out who uses DiSSENT: you always see the same answer, \"Request sent. If this person has a DiSSENT account, they will see your request.\", whether or not the address has an account. You can send up to 20 requests a day, and up to 5 a week to the same address."
+            "text": "Who can I message?\nOnly your contacts: people who accepted your message request, or whose request you accepted. Conversations you already had stay in your contacts. To add someone, press \"New message\" in Messaging and type their name or their exact email address. A name search shows up to 10 members with their name and organisation, never their email address; members can switch this off in Settings (\"Hide me from name search\"). By email address you always see the same answer, \"Request sent. If this person has a DiSSENT account, they will see your request.\", whether or not the address has an account. There is no list of all members to browse. You can send up to 20 requests a day, and up to 5 a week to the same address."
         },
         {
             "id": "messaging-how-do-i-find-someone-to-message",
             "section": "messaging",
-            "text": "How do I find someone to message?\nType their full email address under \"New message\" in Messaging, for example name@example.com. DiSSENT does not show a list of members, so you need to know the address; you always get the same answer, so nobody can use it to find out who has an account."
+            "text": "How do I find someone to message?\nOpen \"New message\" in Messaging and type at least 3 letters of their name, or their full email address. A name search shows up to 10 members with their name and organisation (never their email address); choose the right person and press \"Send request\". Members who switched on \"Hide me from name search\" in Settings, and people who blocked you, are not shown; you can still reach them by their exact email address. You can search 20 times a minute, and the person must accept your request before you can write to each other."
         },
         {
             "id": "messaging-what-happens-when-someone-sends-me-a-message-reque",
@@ -218,7 +218,7 @@
         {
             "id": "privacy-who-can-see-my-name",
             "section": "privacy",
-            "text": "Who can see my name?\nOther members see your name and professional category only if they are your contact, or if you send them a message request. Your email address is never shown to other members, and there is no list of members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked \"Show my name publicly\"; otherwise the byline is \"DiSSENT contributor\". You can change this for each report under \"My reports\"."
+            "text": "Who can see my name?\nOther members see your name and professional category only if they are your contact, or if you send them a message request. Members can also find you by typing your name in Messaging (they see your name and organisation), unless you switch on \"Hide me from name search\" in Settings. Your email address is never shown to other members, and there is no list of all members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked \"Show my name publicly\"; otherwise the byline is \"DiSSENT contributor\". You can change this for each report under \"My reports\"."
         },
         {
             "id": "privacy-who-can-see-my-messages",

@@ -128,8 +128,11 @@
     if (requestForm) {
         const emailBox = document.getElementById('requestEmail');
         const emailError = document.getElementById('requestEmailError');
+        // "Name or email" (plan phase 3): a full email address, or at least 3 letters of a name.
         const looksLikeEmail = function (value) {
-            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && emailBox.checkValidity();
+            return value.indexOf('@') === -1
+                ? value.replace(/\s+/g, ' ').length >= 3
+                : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
         };
         const showEmailError = function (show) {
             emailError.hidden = !show;
