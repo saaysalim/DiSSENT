@@ -31,7 +31,7 @@ if ($is_logged_in) {
         'reports.php' => 'Reports',
         'verification.php' => 'Verification',
         'dashboard.php' => 'Dashboard',
-        'faq.php' => 'FAQ',
+        'help.php' => 'Help',
         'contact_us.php' => 'Contact'
     );
 } else {
@@ -41,7 +41,7 @@ if ($is_logged_in) {
         'media_center.php' => 'Media Centre',
         'publications.php' => 'Publications',
         'verification.php' => 'Verification',
-        'faq.php' => 'FAQ',
+        'help.php' => 'Help',
         'contact_us.php' => 'Contact'
     );
 }

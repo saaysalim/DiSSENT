@@ -49,6 +49,7 @@ try {
 $waiting_by_org = array();
 $waiting_shared = 0;
 $contact_new = 0;
+$help_counts = array('asked' => 0, 'unanswered' => 0, 'ai' => 0);
 $summary_failed = false;
 
 try {
@@ -61,6 +62,10 @@ try {
     );
     $waiting_shared = (int) db_rows("SELECT COUNT(*) AS n FROM reports WHERE organisation_id IS NULL AND status IN ('Pending', 'Verified')")[0]['n'];
     $contact_new = (int) db_rows("SELECT COUNT(*) AS n FROM contact_messages WHERE status = 'new'")[0]['n'];
+    // Help assistant, last 30 days: counts only, the questions are never stored.
+    $help_row = db_rows("SELECT COALESCE(SUM(asked), 0) AS asked, COALESCE(SUM(unanswered), 0) AS unanswered, COALESCE(SUM(answered_ai), 0) AS ai
+                         FROM help_stats WHERE day >= UTC_DATE() - INTERVAL 30 DAY")[0];
+    $help_counts = array('asked' => (int) $help_row['asked'], 'unanswered' => (int) $help_row['unanswered'], 'ai' => (int) $help_row['ai']);
 } catch (Throwable $exception) {
     $summary_failed = true;
     error_log('DiSSENT: admin summary could not be loaded.');
@@ -169,7 +174,7 @@ try {
     <title>Site Administration - DiSSENT</title>
     <meta name="description" content="The DiSSENT super admin manages organisations, held messages and the blockchain records.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/admin.css?v=14">
 </head>
 
@@ -244,6 +249,7 @@ try {
                 <li><a href="#messageReviews"><strong><?php echo (int) $held_total; ?></strong> <span>held messages</span></a></li>
                 <li><a href="#unrecordedReports"><strong><?php echo count($unrecorded); ?></strong> <span>reports waiting for the blockchain</span></a></li>
                 <li><a href="#contactMessages"><strong><?php echo (int) $contact_new; ?></strong> <span>new contact messages</span></a></li>
+                <li><a href="help.php"><strong><?php echo (int) $help_counts['asked']; ?></strong> <span>help assistant questions in 30 days (<?php echo (int) $help_counts['unanswered']; ?> without an answer, <?php echo (int) $help_counts['ai']; ?> answered by the AI)</span></a></li>
             </ul>
             <p class="review-muted">Reports are reviewed by the partner admins of each organisation; the shared queue is for members who are not in an organisation.</p>
         <?php endif; ?>

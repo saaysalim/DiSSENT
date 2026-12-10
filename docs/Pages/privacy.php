@@ -19,7 +19,7 @@ require_once __DIR__ . '/../backend/content.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy notice - DiSSENT</title>
     <meta name="description" content="What personal data DiSSENT stores, who can see it, how long it is kept and how to ask about it.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>

@@ -42,7 +42,7 @@ $evidence_ok = $evidence !== '' && filter_var($evidence, FILTER_VALIDATE_URL) !=
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $publication ? e($publication['title']) : 'Publication not found'; ?> - DiSSENT</title>
     <meta name="description" content="<?php echo $publication ? e(publication_summary($publication['description'], 25)) : 'This publication could not be found.'; ?>">
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/publications.css?v=6">
 </head>
 <body>

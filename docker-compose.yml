@@ -106,6 +106,9 @@ services:
     volumes:
       # Knowledge files (read-only); ingested into the vector database at start-up.
       - ./ai/knowledge:/app/knowledge:ro
+      # Help page answers written by the website (help assistant, separate "help" collection).
+      # A folder, not a single file, so the website's updates are seen at once.
+      - ./docs/backend/help:/app/help:ro
     environment:
       AI_MODEL: ${AI_MODEL:-mock}
       OLLAMA_URL: ${OLLAMA_URL:-}

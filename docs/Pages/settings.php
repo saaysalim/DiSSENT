@@ -193,7 +193,7 @@ $notice_html = static function ($key) use ($notices) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Settings - DiSSENT</title>
     <meta name="description" content="Change your DiSSENT password, language and notification preferences, or delete your account.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <link rel="stylesheet" href="../assets/css/settings.css?v=1">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>

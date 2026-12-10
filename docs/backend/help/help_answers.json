@@ -1,0 +1,244 @@
+{
+    "items": [
+        {
+            "id": "getting-started-what-is-dissent",
+            "section": "getting-started",
+            "text": "What is DiSSENT?\nDiSSENT is a shared workspace for journalists, including refugee and displaced reporters. You can submit reports for editorial review, message other members securely, and follow what happens to your reports. Approved reports are published in the Media Centre and recorded with the verification service."
+        },
+        {
+            "id": "getting-started-do-i-need-an-account",
+            "section": "getting-started",
+            "text": "Do I need an account?\nNo account is needed to read the Home, About, Media Centre, Publications, Verification, Help and Contact pages. You need an account to submit reports, send messages, and use the Dashboard, Profile and Settings pages."
+        },
+        {
+            "id": "getting-started-where-can-i-read-published-reports",
+            "section": "getting-started",
+            "text": "Where can I read published reports?\nOpen Publications in the menu (no account needed). It lists every approved report, newest first, 10 per page, with the byline, organisation, approval date and a short summary. Filter by organisation, or type a word in \"Search publications\" at the top of any page. \"Read report\" opens the whole report as an article, with its PDF if the author chose to publish it, and \"Verified on the blockchain\" when its fingerprint is recorded. The fingerprint shows that the text was not changed after approval; it does not prove that the report is true."
+        },
+        {
+            "id": "getting-started-how-do-i-find-my-way-around-on-a-phone-or-tablet",
+            "section": "getting-started",
+            "text": "How do I find my way around on a phone or tablet?\nPress the menu button (three lines) at the top left. A side menu opens with all the pages, the search box, the language list and your account links. Close it with the X button, the Esc key, or by tapping outside it."
+        },
+        {
+            "id": "getting-started-is-there-a-step-by-step-guide",
+            "section": "getting-started",
+            "text": "Is there a step-by-step guide?\nYes. The User guide explains each task in numbered steps: creating an account, logging in, your profile, reports, messages, verification, settings and getting help. It is linked at the bottom of every page."
+        },
+        {
+            "id": "getting-started-how-do-i-contact-the-dissent-team",
+            "section": "getting-started",
+            "text": "How do I contact the DiSSENT team?\nUse the Contact page: type your name, email address, a subject and your message, and press Send. You get an automatic reply straight away, and the team answers by email. Do not put passwords or other secrets in the message."
+        },
+        {
+            "id": "getting-started-can-i-use-dissent-in-another-language",
+            "section": "getting-started",
+            "text": "Can I use DiSSENT in another language?\nNot yet. The language list at the top shows the languages we plan to add, marked \"coming soon\". For now the whole site is in English."
+        },
+        {
+            "id": "account-how-do-i-create-an-account",
+            "section": "account",
+            "text": "How do I create an account?\nRegistration takes about a minute.\nPress \"Create account\" at the top of the page.\nFill in Full name, Email address and Professional category (choose \"Other\" to type your own).\nCreate a password that meets every rule in the checklist, then type it again in Confirm password.\nAnswer the quick check (a small sum such as \"What is 4 + 7?\") and tick the box for the Terms of use and Privacy notice.\nPress \"Register\". You go to the Login page, which says that your account is ready and that we sent a confirmation link.\nOpen the email \"Confirm your email address for DiSSENT\" and press \"Confirm my email address\". The link works once and for 24 hours.\nLog in with your email and password. You can log in before confirming, but you need to confirm before you can submit reports or send message requests."
+        },
+        {
+            "id": "account-why-do-i-have-to-confirm-my-email-address-and-what",
+            "section": "account",
+            "text": "Why do I have to confirm my email address, and what if the link does not arrive?\nConfirming shows that the email address is really yours, which keeps fake accounts out. Until you confirm, you can log in and read everything, but you cannot submit reports or send message requests. If the email does not arrive, check your spam folder. Then log in and press \"Resend link\" in the \"Please confirm your email address\" box (on your Dashboard, Reports or Messaging): we send a new link and the older ones stop working. You can ask for a new link 3 times an hour. Accounts created through an organisation invite are confirmed straight away."
+        },
+        {
+            "id": "account-what-is-the-quick-check-on-the-register-page",
+            "section": "account",
+            "text": "What is the quick check on the Register page?\nA small sum, such as \"What is 4 + 7?\", that you answer in numbers. It stops automated programs from creating accounts. It is checked on DiSSENT's own server; no outside service such as Google reCAPTCHA is used. If the answer is wrong, the page shows a new sum. To stop mass sign-ups, at most 20 accounts an hour can be registered from one internet connection; if you see \"Too many accounts were registered\", wait an hour and try again."
+        },
+        {
+            "id": "account-what-is-a-professional-category",
+            "section": "account",
+            "text": "What is a professional category?\nIt describes your work: Journalist, Freelance Journalist, Media Organisation, Fact Checker, Researcher / Investigator, NGO / Human Rights Organisation, or Other (then you can type your own, up to 100 characters). It is shown next to your name on published reports and in Messaging. It does not change what you can do on the site: every new account is a normal member. You can change it later on your Profile page."
+        },
+        {
+            "id": "account-why-does-register-not-tell-me-if-my-email-is-alrea",
+            "section": "account",
+            "text": "Why does Register not tell me if my email is already used?\nSo that nobody can use the Register page to find out who has a DiSSENT account. If the email already has an account, nothing changes and the owner gets an email saying someone tried to register. If that is you, log in or reset your password."
+        },
+        {
+            "id": "account-what-are-the-password-rules",
+            "section": "account",
+            "text": "What are the password rules?\nYour password needs at least 8 characters, an uppercase letter, a lowercase letter, a number and a special character such as ! ? # @ or %. A checklist under the password box ticks off each rule as you type, and the eye button shows what you typed. The same rules apply when you register, reset your password or change it. Use a password you do not use anywhere else."
+        },
+        {
+            "id": "account-how-do-i-log-in-and-log-out",
+            "section": "account",
+            "text": "How do I log in and log out?\nOpen the Login page, enter your email address and password, and press \"Log in\". You go to your Dashboard, or back to the page you were trying to open. After 5 wrong passwords in 15 minutes, logging in is paused for 15 minutes. To log out, press \"Logout\" in the menu. You return to the Login page with the message \"You have been logged out\". Always log out on shared computers."
+        },
+        {
+            "id": "account-i-forgot-my-password-what-do-i-do",
+            "section": "account",
+            "text": "I forgot my password. What do I do?\nYou can choose a new password with a reset link.\nOn the Login page, press \"Forgot password?\".\nEnter the email address you registered with and press \"Send Reset Link\".\nIf an account exists for that email, we send a link straight away. Check your inbox (and spam folder). For your privacy, the page shows the same message either way.\nOpen the link: it works for 60 minutes, so there is nothing to wait for. Choose a new password that meets the rules and press \"Update Password\". After 60 minutes, ask for a new link.\nLog in with your new password."
+        },
+        {
+            "id": "account-how-do-i-change-my-name-picture-or-password",
+            "section": "account",
+            "text": "How do I change my name, picture or password?\nPress your name in the menu to open your Profile. There you can change your full name, professional category and picture (JPG, PNG or GIF), then press \"Save Changes\". To change your password, open Settings and use \"Change password\": enter your current password and the new one twice. Your other devices are then logged out; the one you are using stays logged in."
+        },
+        {
+            "id": "account-how-do-i-delete-my-account",
+            "section": "account",
+            "text": "How do I delete my account?\nOpen Settings and go to \"Delete my account\". Enter your password, tick the confirmation box and press \"Delete my account\". Your login, settings, unpublished reports (with their documents) and the files you attached to messages are removed, and messages waiting for review are withdrawn. Reports that were already approved stay published, and the people you talked to keep the text of their conversations with you; in both places your name is replaced with \"Deleted user\". This cannot be undone."
+        },
+        {
+            "id": "reports-how-do-i-submit-a-report",
+            "section": "reports",
+            "text": "How do I submit a report?\nYou need to be logged in and to have confirmed your email address.\nOpen Reports from the menu.\nIn \"Submit a report\", fill in Report title, Category (choose from the list, or \"Other\" and type your own) and Report description. These are required.\nOptionally add a Location (use a general area if an exact place could identify a source), an Evidence link and one supporting PDF.\nPress \"Submit for review\".\nYour report appears under \"My reports\" with the status \"Pending review\"."
+        },
+        {
+            "id": "reports-what-can-i-upload",
+            "section": "reports",
+            "text": "What can I upload?\nYou can attach one PDF file per report, up to 5 MB. The site checks that the file really is a PDF and tells you exactly what is wrong if it is not accepted (for example \"not a PDF\" or \"larger than 5 MB\"). The document is stored outside the public website. Before a decision only you and the partner admins who review your report can open it. If the report is approved and you ticked \"Publish my PDF with the report\", anyone can read and download it on the page of the report. Hidden details in the file (the author name in its properties, the software used and dates) are removed automatically when you send it; if that is not possible, the PDF is never published and you see a message. The text and pictures inside the PDF stay as they are, so check them before you upload it. For the Evidence link, use a normal web address without passwords or private access tokens."
+        },
+        {
+            "id": "reports-what-happens-after-i-submit",
+            "section": "reports",
+            "text": "What happens after I submit?\nA partner admin (a reviewer from a partner organisation such as MiCT or ECHO) reads your report and makes one decision. If you joined an organisation through an invite, your report goes to the partner admins of that organisation; otherwise it goes to a shared list that the partner admins of every organisation can see. An automatic check also reads the title, description, location and evidence link (not the PDF); it never approves or rejects, a person always decides. You can see the status under \"My reports\" and on your Dashboard: \"Pending review\" means it is waiting for a partner admin. \"Needs extra review\" means the automatic check found details that need a closer look; a partner admin still reads it and decides. \"Published\" means it is in the Media Centre and sent to the verification service. \"Rejected\" means it is not published; the reason is shown under the report. You get an email when it is published or rejected, unless you switch \"Report updates\" off in Settings. Older reports may show \"Legacy verification status\"."
+        },
+        {
+            "id": "reports-how-do-i-join-a-partner-organisation-such-as-mict",
+            "section": "reports",
+            "text": "How do I join a partner organisation such as MiCT or ECHO?\nA partner admin of the organisation invites you by email. Open the link in the invite (\"Accept the invite\"). If you have no DiSSENT account yet, create one there: the email address is fixed to the invited one, and it counts as confirmed. If you already have an account with that email address, log in first and then open the link again, and press \"Join\". The link works once and for 7 days. After joining, your reports go to that organisation's partner admins for review. Not with MiCT or ECHO? See \"Independent journalists\" below."
+        },
+        {
+            "id": "reports-who-reviews-my-report-and-how",
+            "section": "reports",
+            "text": "Who reviews my report, and how?\nOn the Review page, the partner admin opens \"Read report and decide\" and can open the report and its document. They then press \"Approve and publish\" or \"Reject report\". A reason is required to reject, and the journalist sees it. Each report gets one decision by a person, never automatically, and every decision is saved in an activity log (who, when, decision and reason). Partner admins cannot decide their own reports."
+        },
+        {
+            "id": "reports-can-i-edit-or-delete-a-report-after-submitting-it",
+            "section": "reports",
+            "text": "Can I edit or delete a report after submitting it?\nNot at the moment. If you need to correct a report, use the Contact page and include the report ID shown under \"My reports\"."
+        },
+        {
+            "id": "independent-what-are-the-ways-to-join-dissent",
+            "section": "independent",
+            "text": "What are the ways to join DiSSENT?\nThere are three. Reader or member: register and confirm your email address. Journalist with MiCT or ECHO: use the invite link your organisation emailed you. Independent journalist (not with MiCT or ECHO): register, confirm your email address, then apply for verification."
+        },
+        {
+            "id": "independent-how-do-i-apply-for-verification-as-an-independent",
+            "section": "independent",
+            "text": "How do I apply for verification as an independent journalist?\nYou need a member account with a confirmed email address.\nLog in and open your Dashboard. Next to \"member account\", press \"Apply for verification\".\nFill in the name you publish under (a pen name is fine) and the outlets you worked for.\nAdd 1 to 3 links to your published work, so the reviewer can check it is yours.\nOptionally add a referee (an editor or colleague, with a name and a way to contact them) and a short note.\nPress \"Send my request\". The page then shows that your request is waiting.\nYou get an email with the decision. If it is declined, the email and the page show the reason, and you can apply again."
+        },
+        {
+            "id": "independent-who-sees-my-application-and-how-long-is-it-kept",
+            "section": "independent",
+            "text": "Who sees my application, and how long is it kept?\nNothing in your application is shown publicly. Only the reviewers see it: the DiSSENT team (the super admin), and partner admins of MiCT or ECHO only if DiSSENT has switched that on. They also see your account name and email address. The details you sent (name or pen name, outlets, links, referee and note) are deleted 30 days after the decision. Only the decision itself (who decided, when, approved or declined, and the reason) stays in the administrator log."
+        },
+        {
+            "id": "independent-what-changes-when-i-am-verified",
+            "section": "independent",
+            "text": "What changes when I am verified?\nYour account becomes \"Verified independent journalist\". Your Profile and your name in Messaging show the badge \"Verified independent journalist\", and your published reports show \"Independent\" next to your name. Your reports still go to the shared review list, and a partner admin still reads each one before it is published. If MiCT or ECHO later invite you, you can join them; you are then shown as their journalist instead."
+        },
+        {
+            "id": "verification-what-does-recorded-on-the-blockchain-mean",
+            "section": "verification",
+            "text": "What does \"recorded on the blockchain\" mean?\nWhen a partner admin approves a report, DiSSENT sends a digital fingerprint (a hash) of the report text to the verification service, which stores it on a Hyperledger Fabric blockchain. This happens right after the report is published. If the text were changed later, its fingerprint would no longer match the recorded one, so a matching fingerprint shows the text has not changed since it was recorded. If the service is offline at that moment, the report is still published and the Verification page lists it under \"Waiting to be recorded on the blockchain\" until it is recorded. It does not prove that what the report says is true; that is what editorial review is for. The blockchain stores report fingerprints and public keys, never the reports themselves."
+        },
+        {
+            "id": "verification-what-do-the-recording-statuses-mean",
+            "section": "verification",
+            "text": "What do the recording statuses mean?\nEach report has a \"Blockchain recording status\". \"Reported recorded\" means the verification service confirmed it saved the record. \"Unconfirmed\" means the service did not answer in time, so the record may or may not have been saved. \"Unknown\" means nothing has been recorded, for example because the report is still pending or was rejected. For a published report without a record, the super admin can press \"Record on blockchain now\" on the Admin page to try again; it is only shown as recorded when the service confirms it."
+        },
+        {
+            "id": "verification-what-is-chain-integrity",
+            "section": "verification",
+            "text": "What is chain integrity?\nThe records on the blockchain are linked together like a chain: each one includes the fingerprint of the one before it. The Chain Integrity card on the Verification page shows the result of checking every link. \"Check passed\" means nothing in the chain was changed. \"Check failed\" means something does not match and the team needs to investigate. \"Unavailable\" means the verification service could not be reached right now."
+        },
+        {
+            "id": "verification-how-do-i-check-a-report",
+            "section": "verification",
+            "text": "How do I check a report?\nOpen Verification, type a report ID or title in \"Find a Report\" and press \"Find Report\" (searching by a journalist's name is not possible, to protect authors who hide their name). You can also press \"View Record\" in the \"Recent Recorded Verifications\" table to request the current record from the verification service."
+        },
+        {
+            "id": "messaging-how-do-i-send-a-message",
+            "section": "messaging",
+            "text": "How do I send a message?\nYou need to be logged in. To send a message request to someone new, you also need to have confirmed your email address.\nOpen Messaging from the menu.\nTo talk to someone new, press \"New message\", type their full email address (for example name@example.com; a name is not enough) and, if you like, a short first message, and press \"Send request\". When they accept, they appear in your Contacts.\nChoose a person from your Contacts list, or type part of their name in \"Search your contacts\". The people you talked to most recently are at the top, and a number shows how many new messages they sent you. On a phone the chat opens on its own screen; press \"All contacts\" to go back.\nType your message in the box at the bottom. You can also attach one file.\nPress the send button (paper plane). Your message appears in the conversation. Some messages are reviewed before the other person sees them."
+        },
+        {
+            "id": "messaging-what-do-the-message-statuses-mean",
+            "section": "messaging",
+            "text": "What do the message statuses mean?\nDelivered messages show a badge. \"Secure transfer: pending\" means DiSSENT is waiting for the second system to confirm. \"Secure transfer: verified ✓\" means a copy was encrypted with AES and signed with ECDSA (a digital signature, not encryption), sent between DiSSENT's two services, and the second service checked the signature and decrypted it. This protects the copy on its way between the two services; it is not end-to-end encryption between you and the other person. \"Secure transfer: failed\" means that check did not succeed. \"Secure transfer: not used (service offline)\" means the secure service was offline when the message was sent. In every case the message was delivered on the site. Messages that are reviewed first also show \"Waiting for review\", \"Approved\" or \"Rejected\" to the sender."
+        },
+        {
+            "id": "messaging-what-can-i-attach-to-a-message",
+            "section": "messaging",
+            "text": "What can I attach to a message?\nOne file per message: a JPG, PNG or WebP image, or a PDF, up to 5 MB. Press \"Attach a file\", choose it, and send. You can send a file without any text. Images show as a small preview and PDFs as a download link. Every message with a file is reviewed first."
+        },
+        {
+            "id": "messaging-why-is-my-message-waiting-for-review",
+            "section": "messaging",
+            "text": "Why is my message \"Waiting for review\"?\nBefore delivery, each message is checked automatically. It is held if it has a file, or seems to contain a phone number, an email address, an ID or passport number, or a bank account number. An administrator then approves or rejects it. Until it is approved, the other person cannot see it. If it is rejected, they never see it, and you see \"Rejected\" with a reason if one was given. The check is simple and sometimes holds harmless messages."
+        },
+        {
+            "id": "messaging-is-hidden-information-removed-from-my-files",
+            "section": "messaging",
+            "text": "Is hidden information removed from my files?\nFor images, yes: message images and profile pictures are saved again without EXIF data such as the GPS position, camera and date. What you can see in the picture, and the name of a message file, stay. For PDFs, no: hidden details such as the author name can remain, so remove them before sending."
+        },
+        {
+            "id": "messaging-who-can-i-message",
+            "section": "messaging",
+            "text": "Who can I message?\nOnly your contacts: people who accepted your message request, or whose request you accepted. Conversations you already had stay in your contacts. To add someone, press \"New message\" in Messaging and type their exact email address. DiSSENT never shows a list of members and never suggests people, so nobody can use it to find out who uses DiSSENT: you always see the same answer, \"Request sent. If this person has a DiSSENT account, they will see your request.\", whether or not the address has an account. You can send up to 20 requests a day, and up to 5 a week to the same address."
+        },
+        {
+            "id": "messaging-how-do-i-find-someone-to-message",
+            "section": "messaging",
+            "text": "How do I find someone to message?\nType their full email address under \"New message\" in Messaging, for example name@example.com. DiSSENT does not show a list of members, so you need to know the address; you always get the same answer, so nobody can use it to find out who has an account."
+        },
+        {
+            "id": "messaging-what-happens-when-someone-sends-me-a-message-reque",
+            "section": "messaging",
+            "text": "What happens when someone sends me a message request?\nIt appears under \"Message requests\" in Messaging, and the red number on Messaging includes it. You see the person's name, professional category and first message, never their email address. Choose Accept to add them to your contacts, Decline to say no, or Block so they cannot send you new requests. The sender is never told that you declined or blocked them: for them the request simply stays unanswered."
+        },
+        {
+            "id": "safety-how-do-i-stay-safe-on-dissent",
+            "section": "safety",
+            "text": "How do I stay safe on DiSSENT?\nNo website is completely safe, so share only what you need to.\nKeep \"Show my name publicly\" off if your name could put you or others at risk. You can use a pen name when you apply for verification.\nUse a general area, not an exact address, as the location of a report, and do not name sources who could be identified.\nCheck the text and pictures of a PDF before you upload it. DiSSENT removes hidden details such as the author name in its properties, but not what is written or shown inside the file.\nDo not send passwords or ID numbers in messages. Messages with personal details are held for an administrator to check.\nUse a strong password that you use nowhere else, and log out on shared computers."
+        },
+        {
+            "id": "safety-are-my-messages-encrypted",
+            "section": "safety",
+            "text": "Are my messages encrypted?\nNot end to end. The text of your messages is stored in DiSSENT's database without encryption, so the people who manage the server could technically read it, and an administrator reads messages that are held for review. When a message is delivered, a copy is also encrypted with AES and signed with ECDSA (a signature that shows the copy was not changed; it is not encryption) and sent between DiSSENT's two services; that only protects this copy on its way. Do not send anything through DiSSENT that would put someone in danger if it were read."
+        },
+        {
+            "id": "safety-can-dissent-be-hacked",
+            "section": "safety",
+            "text": "Can DiSSENT be hacked?\nAny website can be attacked, and DiSSENT is no exception. It uses login limits, hashed passwords, email confirmation and checks on every page to reduce the risk, but it cannot rule it out. Report anything that looks wrong through the Contact page."
+        },
+        {
+            "id": "privacy-who-can-see-my-reports",
+            "section": "privacy",
+            "text": "Who can see my reports?\nBefore a decision, only you and the partner admins who review it can see your report. When it is approved, it is published on the Publications page and in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link and the approval date. Your name (and professional category) is shown only if you ticked \"Show my name publicly\"; otherwise the byline is \"DiSSENT contributor\", and nobody can find the report by searching your name. Your PDF is published with the report only if you ticked \"Publish my PDF with the report\" (for reports sent before 10/12/2026 it stays private unless you tick it). You can change both under \"My reports\" at any time."
+        },
+        {
+            "id": "privacy-who-can-see-my-name",
+            "section": "privacy",
+            "text": "Who can see my name?\nOther members see your name and professional category only if they are your contact, or if you send them a message request. Your email address is never shown to other members, and there is no list of members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked \"Show my name publicly\"; otherwise the byline is \"DiSSENT contributor\". You can change this for each report under \"My reports\"."
+        },
+        {
+            "id": "privacy-who-can-see-my-messages",
+            "section": "privacy",
+            "text": "Who can see my messages?\nYou and the person you are talking to. If a message is held for review, an administrator can read it and open its file to decide, and the decision is logged. Administrators cannot open the file after deciding. Messages are stored in the DiSSENT database, so people who manage the server could technically access them. Never send passwords in a message."
+        },
+        {
+            "id": "privacy-how-is-my-data-protected",
+            "section": "privacy",
+            "text": "How is my data protected?\nPasswords are stored only as secure hashes, never as plain text. After 5 wrong passwords in 15 minutes, logging in to that account from the same place is paused for 15 minutes. Changing your password logs out your other devices. Forms are protected against requests from other websites, and your login cookie cannot be read by scripts. Uploaded documents are kept outside the public website. Messages sent between the two DiSSENT systems are encrypted (AES) and signed (ECDSA)."
+        },
+        {
+            "id": "privacy-how-can-i-stay-safe-when-reporting",
+            "section": "privacy",
+            "text": "How can I stay safe when reporting?\nGive a general area instead of an exact location if a place could identify a source. Do not put names or private details of sources in evidence links. Use a strong password that you do not use anywhere else, and log out on shared devices."
+        },
+        {
+            "id": "privacy-where-are-the-terms-and-the-privacy-notice",
+            "section": "privacy",
+            "text": "Where are the terms and the privacy notice?\nThey are linked at the bottom of every page: \"Terms of use\" and \"Privacy notice\"."
+        }
+    ]
+}

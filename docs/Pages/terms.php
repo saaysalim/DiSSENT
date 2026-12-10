@@ -18,7 +18,7 @@ require_once __DIR__ . '/../backend/content.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Terms of use - DiSSENT</title>
     <meta name="description" content="The terms for using DiSSENT, the platform for cross-border and exiled journalists.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>

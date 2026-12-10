@@ -23,7 +23,7 @@ header('Cache-Control: no-store');
     <title>Page not found - DiSSENT</title>
     <meta name="description" content="This DiSSENT page could not be found.">
     <meta name="robots" content="noindex">
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>
@@ -40,7 +40,7 @@ header('Cache-Control: no-store');
             <a href="home.php">Go to the Home page</a>
             <a href="dashboard.php" class="info-actions__secondary">Go to your Dashboard</a>
         </div>
-        <p class="info-updated">Looking for help? Try the <a href="faq.php">FAQ</a> or the <a href="user_guide.php">User guide</a>.</p>
+        <p class="info-updated">Looking for help? Try the <a href="help.php">Help page</a> or the <a href="user_guide.php">User guide</a>.</p>
     </section>
 </div>
 

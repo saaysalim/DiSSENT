@@ -219,7 +219,7 @@ $status_labels = array(
     <title><?php echo $is_partner ? 'Report Review' : 'Verification requests'; ?> - DiSSENT</title>
     <meta name="description" content="Partner administrators review reports before they are published on DiSSENT.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/admin.css?v=14">
 </head>
 

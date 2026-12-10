@@ -79,7 +79,7 @@ try {
     <title>Organisations - DiSSENT</title>
     <meta name="description" content="The DiSSENT super admin manages partner organisations and their partner admins.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/admin.css?v=14">
 </head>
 

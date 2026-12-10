@@ -20,7 +20,7 @@ $is_logged_in = isset($_SESSION['user_id']);
 
     <title>DiSSENT - Cross-border Exile Journalist Collaboration Platform</title>
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/home.css?v=2">
 </head>
 

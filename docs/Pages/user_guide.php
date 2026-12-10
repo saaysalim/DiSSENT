@@ -1,7 +1,7 @@
 <?php
 /*
  * User guide (public): numbered steps for the main tasks.
- * Linked from the footer, the FAQ and the Dashboard (not the top menu).
+ * Linked from the footer, the Help page and the Dashboard (not the top menu).
  * Keep it in step with the pages and with faq_items() in backend/content.php.
  */
 if (session_status() === PHP_SESSION_NONE) {
@@ -119,7 +119,7 @@ $guide = array(
         'id' => 'help',
         'title' => 'Getting help',
         'steps' => array(
-            'Read the FAQ, which has a search box.',
+            'Open Help in the menu, or press "Need help?" at the bottom of any page, and ask your question in your own words. The Help page also lists every question and answer.',
             'Use the Contact page to send the team a message. We reply by email.',
             'Read the Terms of use and the Privacy notice (links at the bottom of every page).',
         ),
@@ -133,7 +133,7 @@ $guide = array(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User guide - DiSSENT</title>
     <meta name="description" content="Step-by-step help for DiSSENT: creating an account, reports, messages, verification and settings.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>
@@ -171,7 +171,7 @@ $guide = array(
 
     <section class="info-card" aria-labelledby="guideMoreHeading">
         <h2 id="guideMoreHeading">Still stuck?</h2>
-        <p>Try the <a href="faq.php">FAQ</a> or <a href="contact_us.php">contact the team</a>.</p>
+        <p>Try the <a href="help.php">Help page</a> or <a href="contact_us.php">contact the team</a>.</p>
     </section>
 
 </div>

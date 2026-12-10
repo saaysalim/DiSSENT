@@ -228,7 +228,7 @@ $member_since = $created_timestamp !== false
     <title>My Profile - DiSSENT</title>
     <meta name="description" content="Your DiSSENT profile: name, professional category and picture.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <link rel="stylesheet" href="../assets/css/profile.css?v=3">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>

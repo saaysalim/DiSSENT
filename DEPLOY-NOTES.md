@@ -5,6 +5,38 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
+## Plan phase 2 – Help page and help assistant (10/12/2026)
+
+**1. Run the migration** (safe to run twice):
+
+```powershell
+Get-Content .\database\migrations\2026-12-10_help.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+```
+
+It adds `help_stats` (daily counts of help assistant questions; the questions themselves are never stored).
+
+**2. Rebuild and recreate the AI container** (new `POST /help` and a new read-only folder in
+`docker-compose.yml`: `./docs/backend/help:/app/help:ro`):
+
+```powershell
+docker compose build ai
+docker compose up -d --no-deps ai
+```
+
+Check: `curl http://127.0.0.1:8090/health` shows `"help_answers"` above 0.
+
+**3. The folder `docs/backend/help/` must be writable by the web server.** The website writes
+`help_answers.json` there whenever the Help answers change; the AI service reads it and rebuilds its
+separate "help" collection (in memory, never mixed with the legal knowledge base). If the folder is
+not writable or the AI is off (`AI_ENABLED=0`), the assistant uses keyword search instead, so it
+always answers. The JSON file is blocked from the web by the Apache rules.
+
+**4. New files:** `docs/Pages/help.php`, `docs/Pages/help_ask.php`, `docs/backend/help.php`,
+`docs/backend/help/help_answers.json`, `docs/assets/JavaScript/help.js`, `docs/assets/css/help.css`,
+`ai/app/help.py`. `faq.php` now only redirects to `help.php`. No new `.env` settings.
+
+---
+
 ## Plan phase 1 – Publications pages (10/12/2026)
 
 **1. Rebuild the web container** (it now includes `exiftool` and `qpdf`, which remove the metadata

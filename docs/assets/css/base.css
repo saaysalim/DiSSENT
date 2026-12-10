@@ -787,7 +787,8 @@ body > footer {
     /* On short pages the footer sits at the bottom of the screen. */
     position: sticky;
     top: 100vh;
-    padding: 32px 20px;
+    /* Extra room at the bottom so "Need help?" never covers the footer links. */
+    padding: 32px 20px 88px;
     background: var(--primary-color);
     color: #fff;
     text-align: center;
@@ -1366,4 +1367,230 @@ main h1:focus {
 
 .back-to-top.is-floating.is-over-dark:focus-visible {
     outline-color: #fff;
+}
+
+/* HELP ASSISTANT (plan phase 2): "How can I help you?" box, "Need help?" button and panel. */
+
+.help-box {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.help-log {
+    display: grid;
+    gap: 0.6rem;
+    max-height: 22rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.help-bubble {
+    max-width: 92%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.9rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.help-bubble p {
+    margin: 0;
+}
+
+.help-bubble--question {
+    justify-self: end;
+    border-bottom-right-radius: 0.25rem;
+    background: var(--button-color);
+    color: #fff;
+}
+
+.help-bubble--answer {
+    justify-self: start;
+    border: 1px solid var(--card-border);
+    border-bottom-left-radius: 0.25rem;
+    background: #f4f7fc;
+    color: var(--text-color);
+}
+
+.help-bubble[aria-busy="true"] {
+    color: var(--muted-text);
+    font-style: italic;
+}
+
+.help-answers {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.help-answers__link,
+.help-answers__contact {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--secondary-color);
+    font-weight: 700;
+}
+
+.help-answers__excerpt {
+    margin: 0 !important;
+    color: var(--muted-text);
+    font-size: 0.92rem;
+}
+
+.help-form label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--primary-color);
+    font-weight: 650;
+}
+
+.help-form__row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.help-form__row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--field-border);
+    border-radius: var(--field-radius);
+    font: inherit;
+}
+
+.help-form__row input:focus {
+    outline: 3px solid var(--field-focus);
+    outline-offset: 1px;
+}
+
+.help-box__note {
+    margin: 0;
+    color: var(--muted-text);
+    font-size: 0.85rem;
+}
+
+.help-launcher {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 55;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: var(--accent-color);
+    box-shadow: 0 6px 18px rgba(16, 36, 77, 0.3);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.help-launcher span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--accent-color);
+    font-size: 0.9rem;
+}
+
+.help-launcher:hover {
+    background: #006156;
+    color: #fff;
+}
+
+.help-launcher:focus-visible {
+    outline: 3px solid #648bdb;
+    outline-offset: 3px;
+}
+
+.help-panel {
+    position: fixed;
+    left: 16px;
+    bottom: 72px;
+    z-index: 60;
+    display: grid;
+    gap: 0.75rem;
+    width: min(24rem, calc(100vw - 32px));
+    max-height: calc(100vh - 96px);
+    padding: 1rem 1.1rem;
+    overflow-y: auto;
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    background: #fff;
+    box-shadow: 0 18px 45px rgba(16, 36, 77, 0.25);
+}
+
+.help-panel[hidden] {
+    display: none;
+}
+
+.help-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.help-panel__head h2 {
+    margin: 0;
+    color: var(--primary-color);
+    font-size: 1.15rem;
+}
+
+.help-panel__close {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--primary-color);
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.help-panel__close:hover,
+.help-panel__close:focus-visible {
+    background: #eef3fb;
+}
+
+.help-panel__more {
+    margin: 0;
+}
+
+.help-panel__more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--secondary-color);
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .help-form__row {
+        flex-direction: column;
+    }
+
+    .help-form__row .btn-primary {
+        width: 100%;
+    }
+}
+
+@media print {
+    .help-launcher,
+    .help-panel {
+        display: none !important;
+    }
 }

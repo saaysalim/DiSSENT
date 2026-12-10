@@ -285,7 +285,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create an account - DiSSENT</title>
     <meta name="description" content="Create a free DiSSENT account to submit reports, message other journalists and follow editorial review.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=8">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>
 </head>

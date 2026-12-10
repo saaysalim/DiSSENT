@@ -1443,7 +1443,7 @@ function find_verified_report($query)
 
 
 /* -------------------------------------------------
-   FAQ content (faq.php)
+   Help content (help.php; the FAQ page became the Help page on 10/12/2026)
    One structured list so it can also be used later as the
    knowledge base for an AI help assistant. Plain text only:
    every value is escaped when it is printed.
@@ -1464,7 +1464,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'Do I need an account?',
-                    'a' => 'No account is needed to read the Home, About, Media Centre, Publications, Verification, FAQ and Contact pages. You need an account to submit reports, send messages, and use the Dashboard, Profile and Settings pages.',
+                    'a' => 'No account is needed to read the Home, About, Media Centre, Publications, Verification, Help and Contact pages. You need an account to submit reports, send messages, and use the Dashboard, Profile and Settings pages.',
                     'links' => array('register.php' => 'Create an account'),
                 ),
                 array(
@@ -1480,6 +1480,11 @@ function faq_items()
                     'q' => 'Is there a step-by-step guide?',
                     'a' => 'Yes. The User guide explains each task in numbered steps: creating an account, logging in, your profile, reports, messages, verification, settings and getting help. It is linked at the bottom of every page.',
                     'links' => array('user_guide.php' => 'Open the User guide'),
+                ),
+                array(
+                    'q' => 'How do I contact the DiSSENT team?',
+                    'a' => 'Use the Contact page: type your name, email address, a subject and your message, and press Send. You get an automatic reply straight away, and the team answers by email. Do not put passwords or other secrets in the message.',
+                    'links' => array('contact_us.php' => 'Open the Contact page'),
                 ),
                 array(
                     'q' => 'Can I use DiSSENT in another language?',
@@ -1633,7 +1638,7 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'What does "recorded on the blockchain" mean?',
-                    'a' => 'When a partner admin approves a report, DiSSENT sends a digital fingerprint (a hash) of the report text to the verification service, which stores it on a Hyperledger Fabric blockchain. This happens right after the report is published. If the text were changed later, its fingerprint would no longer match the recorded one, so a matching fingerprint shows the text has not changed since it was recorded. If the service is offline at that moment, the report is still published and the Verification page lists it under "Waiting to be recorded on the blockchain" until it is recorded. It does not prove that what the report says is true; that is what editorial review is for.',
+                    'a' => 'When a partner admin approves a report, DiSSENT sends a digital fingerprint (a hash) of the report text to the verification service, which stores it on a Hyperledger Fabric blockchain. This happens right after the report is published. If the text were changed later, its fingerprint would no longer match the recorded one, so a matching fingerprint shows the text has not changed since it was recorded. If the service is offline at that moment, the report is still published and the Verification page lists it under "Waiting to be recorded on the blockchain" until it is recorded. It does not prove that what the report says is true; that is what editorial review is for. The blockchain stores report fingerprints and public keys, never the reports themselves.',
                 ),
                 array(
                     'q' => 'What do the recording statuses mean?',
@@ -1645,7 +1650,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'How do I check a report?',
-                    'a' => 'Open Verification, type a report ID, title or journalist name in "Find a Report" and press "Find Report". You can also press "View Record" in the "Recent Recorded Verifications" table to request the current record from the verification service.',
+                    'a' => 'Open Verification, type a report ID or title in "Find a Report" and press "Find Report" (searching by a journalist\'s name is not possible, to protect authors who hide their name). You can also press "View Record" in the "Recent Recorded Verifications" table to request the current record from the verification service.',
                     'links' => array('verification.php' => 'Open Verification'),
                 ),
             ),
@@ -1655,7 +1660,7 @@ function faq_items()
             'title' => 'Secure messaging',
             'items' => array(
                 array(
-                    'q' => 'How do I send a secure message?',
+                    'q' => 'How do I send a message?',
                     'a' => 'You need to be logged in. To send a message request to someone new, you also need to have confirmed your email address.',
                     'steps' => array(
                         'Open Messaging from the menu.',
@@ -1668,7 +1673,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'What do the message statuses mean?',
-                    'a' => 'Delivered messages show a badge. "Secure transfer: pending" means DiSSENT is waiting for the second system to confirm. "Secure transfer: verified ✓" means an encrypted and signed copy travelled between the two DiSSENT systems and the second system checked the signature and decrypted it. "Secure transfer: failed" means that check did not succeed. "Secure transfer: not used (service offline)" means the secure service was offline when the message was sent. In every case the message was delivered on the site. Messages that are reviewed first also show "Waiting for review", "Approved" or "Rejected" to the sender.',
+                    'a' => 'Delivered messages show a badge. "Secure transfer: pending" means DiSSENT is waiting for the second system to confirm. "Secure transfer: verified ✓" means a copy was encrypted with AES and signed with ECDSA (a digital signature, not encryption), sent between DiSSENT\'s two services, and the second service checked the signature and decrypted it. This protects the copy on its way between the two services; it is not end-to-end encryption between you and the other person. "Secure transfer: failed" means that check did not succeed. "Secure transfer: not used (service offline)" means the secure service was offline when the message was sent. In every case the message was delivered on the site. Messages that are reviewed first also show "Waiting for review", "Approved" or "Rejected" to the sender.',
                 ),
                 array(
                     'q' => 'What can I attach to a message?',
@@ -1687,8 +1692,39 @@ function faq_items()
                     'a' => 'Only your contacts: people who accepted your message request, or whose request you accepted. Conversations you already had stay in your contacts. To add someone, press "New message" in Messaging and type their exact email address. DiSSENT never shows a list of members and never suggests people, so nobody can use it to find out who uses DiSSENT: you always see the same answer, "Request sent. If this person has a DiSSENT account, they will see your request.", whether or not the address has an account. You can send up to 20 requests a day, and up to 5 a week to the same address.',
                 ),
                 array(
+                    'q' => 'How do I find someone to message?',
+                    'a' => 'Type their full email address under "New message" in Messaging, for example name@example.com. DiSSENT does not show a list of members, so you need to know the address; you always get the same answer, so nobody can use it to find out who has an account.',
+                    'links' => array('messaging.php' => 'Open Messaging'),
+                ),
+                array(
                     'q' => 'What happens when someone sends me a message request?',
                     'a' => 'It appears under "Message requests" in Messaging, and the red number on Messaging includes it. You see the person\'s name, professional category and first message, never their email address. Choose Accept to add them to your contacts, Decline to say no, or Block so they cannot send you new requests. The sender is never told that you declined or blocked them: for them the request simply stays unanswered.',
+                ),
+            ),
+        ),
+        array(
+            'id' => 'safety',
+            'title' => 'Staying safe',
+            'items' => array(
+                array(
+                    'q' => 'How do I stay safe on DiSSENT?',
+                    'a' => 'No website is completely safe, so share only what you need to.',
+                    'steps' => array(
+                        'Keep "Show my name publicly" off if your name could put you or others at risk. You can use a pen name when you apply for verification.',
+                        'Use a general area, not an exact address, as the location of a report, and do not name sources who could be identified.',
+                        'Check the text and pictures of a PDF before you upload it. DiSSENT removes hidden details such as the author name in its properties, but not what is written or shown inside the file.',
+                        'Do not send passwords or ID numbers in messages. Messages with personal details are held for an administrator to check.',
+                        'Use a strong password that you use nowhere else, and log out on shared computers.',
+                    ),
+                ),
+                array(
+                    'q' => 'Are my messages encrypted?',
+                    'a' => 'Not end to end. The text of your messages is stored in DiSSENT\'s database without encryption, so the people who manage the server could technically read it, and an administrator reads messages that are held for review. When a message is delivered, a copy is also encrypted with AES and signed with ECDSA (a signature that shows the copy was not changed; it is not encryption) and sent between DiSSENT\'s two services; that only protects this copy on its way. Do not send anything through DiSSENT that would put someone in danger if it were read.',
+                ),
+                array(
+                    'q' => 'Can DiSSENT be hacked?',
+                    'a' => 'Any website can be attacked, and DiSSENT is no exception. It uses login limits, hashed passwords, email confirmation and checks on every page to reduce the risk, but it cannot rule it out. Report anything that looks wrong through the Contact page.',
+                    'links' => array('contact_us.php' => 'Contact the team'),
                 ),
             ),
         ),
@@ -1702,7 +1738,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'Who can see my name?',
-                    'a' => 'Other members see your name and professional category only if they are your contact, or if you send them a message request. Your email address is never shown to other members, and there is no list of members to browse. Administrators can see your name when they review your reports or held messages. If one of your reports is approved, it is published in the Media Centre with your name and professional category, so anyone can see those.',
+                    'a' => 'Other members see your name and professional category only if they are your contact, or if you send them a message request. Your email address is never shown to other members, and there is no list of members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked "Show my name publicly"; otherwise the byline is "DiSSENT contributor". You can change this for each report under "My reports".',
                 ),
                 array(
                     'q' => 'Who can see my messages?',
