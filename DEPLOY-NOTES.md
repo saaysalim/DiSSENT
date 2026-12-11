@@ -5,18 +5,28 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
-## Report links, Publications as a news page, author names shown by default (11/12/2026)
+## Report links, Publications as a news page, author names on new reports (11/12/2026)
 
-**1. Back up the database, then run the migration** (safe to run twice; after the report
-withdrawal one):
+**1. Back up the database, check the backup file exists and is not empty, then run the
+migration** (safe to run twice; after the report withdrawal one):
 
 ```powershell
 Get-Content .\database\migrations\2026-12-11_author_names_shown.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
 ```
 
-It makes the author's name shown by default and adds `reports.author_name_choice_at`. Existing
-reports without a recorded choice switch to showing the name; authors can tick "Hide my name"
-under "My reports" at any time. Running it again never undoes a "Hide my name".
+What it does, Gabriel:
+- **New reports** show the author's name by default. The form now has "Hide my name (show
+  'DiSSENT contributor' instead)", unticked by default.
+- **Existing reports are not made public with a name.** Their authors sent them under the old
+  rule (name hidden unless they ticked "Show my name publicly") and never agreed to show it, so
+  they keep exactly the value they had. The only exception: reports written by a
+  `super_admin` or `partner_admin` account (our own staff and partner staff) are set to show
+  the name.
+- It adds `reports.author_name_choice_at`, the time the author last chose on the form or under
+  "My reports". A report with a recorded choice is never changed, so running the migration
+  again cannot undo anyone's choice.
+- Check afterwards (expect only admin-written reports with `name_shown = 1`):
+  `SELECT r.id, u.role, r.show_author_name AS name_shown FROM reports r LEFT JOIN users u ON u.id = r.user_id;`
 
 **2. Files.** New `docs/assets/JavaScript/publications.js`. `docs/Pages/publication.php` is now
 only a 301 redirect to `publications.php?id=N`; keep it (old links and emails use it).
