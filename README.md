@@ -277,6 +277,11 @@ After editing a PHP or CSS file: save (**Ctrl + S**) and refresh the browser (**
 docker compose down        # website, MySQL, phpMyAdmin, Mailpit (database is kept; test emails are not)
 ```
 Close the two Spring Boot windows (or press **Ctrl + C** in them). Do **not** add `-v` to `docker compose down` unless you want to wipe the database.
+To also stop Kafka, MongoDB and the Fabric network (the containers are kept, so the next start reuses the same certificates):
+```powershell
+docker stop kafka zookeeper mongo
+wsl -d Ubuntu -- /usr/bin/docker stop peer0.org1.example.com peer0.org2.example.com orderer.example.com
+```
 
 ---
 
