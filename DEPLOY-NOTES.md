@@ -5,6 +5,73 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
+## Server checklist – updating from the 03/12/2026 version (commit 40a2ccd) to 11/12/2026
+
+Do these in order. Details for each step are in the sections below.
+
+**1. Set up email (SMTP) first.** Email confirmation is always on in this version (there is no
+switch): new members must open the link in the confirmation email before they can submit
+reports or send message requests. Without working SMTP they cannot confirm. Accounts that
+already exist count as confirmed. Test by registering a test account and opening the link.
+
+**2. `.env` settings.** Never commit `.env`; `.env.example` shows the format.
+
+| Setting | New? | What it does | Safe value |
+|---|---|---|---|
+| `PARTNER_ADMINS_VERIFY_JOURNALISTS` | new | 1 = partner admins may also decide independent-journalist verification requests; 0 = only the super admin | `0` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE` | must be filled now | The real mail server (e.g. port 587 with `tls`, or 465 with `ssl`). Empty = local Mailpit only, so no real email | your mail provider's values |
+| `ADMIN_EMAIL` | existing | Gets Contact form messages | a team inbox |
+| `APP_URL` | existing, check it | Public address used in email links (confirmation, password reset, report status). Default `http://localhost:8888`, which is wrong on a server | e.g. `https://dissent.example.org` |
+| `APP_DEBUG` | existing | 1 shows reset links on screen (local browser only) | `0` |
+
+**3. Back up the live database, check the backup file exists and is not empty, then run the
+migrations in this order** (all safe to run twice; if the server is older than 03/12/2026, first
+run the earlier ones listed in README):
+
+```powershell
+docker exec dissent-mysql mysqldump -udissent -pdissent_dev --no-tablespaces --single-transaction --result-file=/tmp/dissent_backup.sql dissent_local
+docker cp dissent-mysql:/tmp/dissent_backup.sql .\database\backups\
+docker exec dissent-mysql rm /tmp/dissent_backup.sql
+# check .\database\backups\dissent_backup.sql exists and is not empty before going on
+Get-Content .\database\migrations\2026-12-10_independent_journalists.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-10_publications.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-10_pdf_cleaning.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-10_help.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-10_name_search.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-10_report_withdrawal.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+Get-Content .\database\migrations\2026-12-11_author_names_shown.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+```
+
+(Use the server's own database user and password if they differ from the local ones.)
+
+**4. Check after the author-names migration.** Only reports written by `super_admin` or
+`partner_admin` accounts may show `name_shown = 1`; every other existing report must keep the
+value it had (normally 0):
+
+```sql
+SELECT r.id, r.status, u.role, r.show_author_name AS name_shown
+FROM reports r LEFT JOIN users u ON u.id = r.user_id ORDER BY r.id;
+```
+
+**5. Rebuild and restart containers.**
+- `web`: now includes `exiftool` and `qpdf` (PDF metadata removal) –
+  `docker compose build web` then `docker compose up -d --no-deps web`.
+- `ai`: new help assistant endpoint and a read-only mount of `docs/backend/help` –
+  `docker compose build ai` then `docker compose up -d --no-deps ai`. The embedding model
+  (all-MiniLM-L6-v2, ONNX) is downloaded during this build, so the server needs internet while
+  building; at runtime nothing is sent anywhere.
+- The Java services (securecomm, securecomm2), Kafka, MongoDB and Fabric did not change.
+
+**6. Folders.**
+- `docs/backend/help/` must be writable by the web server (it writes `help_answers.json`).
+- On a fresh checkout, create `private/report-documents/`, `private/message-files/` and
+  `docs/uploads/profile_pictures/`, writable by the web server (user `www-data`, uid 33).
+  They are not in Git because they hold uploaded files.
+
+**7. Hard-refresh** the browser once (new CSS/JS versions).
+
+---
+
 ## Report links, Publications as a news page, author names on new reports (11/12/2026)
 
 **1. Back up the database, check the backup file exists and is not empty, then run the
