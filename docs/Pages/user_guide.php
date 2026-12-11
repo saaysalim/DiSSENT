@@ -79,6 +79,7 @@ $guide = array(
             '"Published": the report is published in the Media Centre, and then its fingerprint is recorded on the blockchain. If the blockchain service is offline, the report stays published and is recorded later.',
             '"Rejected": the report is not published. The reason is shown under the report.',
             'You get an email when your report is published or rejected (Settings, "Report updates").',
+            'To delete a report that is waiting or was rejected, press "Delete…" under it and confirm. A published report cannot be deleted: press "Request removal…" and give a reason. If a reviewer withdraws it, it shows "Withdrawn" and is no longer published; its blockchain record stays.',
         ),
     ),
     array(
@@ -133,7 +134,7 @@ $guide = array(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User guide - DiSSENT</title>
     <meta name="description" content="Step-by-step help for DiSSENT: creating an account, reports, messages, verification and settings.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>

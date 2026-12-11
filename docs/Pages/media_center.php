@@ -67,7 +67,7 @@ $partners = $content['partners'] ?? array();
     <title>Media Centre - DiSSENT</title>
     <meta name="description" content="Read reports approved for publication on DiSSENT and search by title, author or topic.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
     <link rel="stylesheet" href="../assets/css/home.css?v=2">
     <link rel="stylesheet" href="../assets/css/media_center.css?v=4">
 </head>

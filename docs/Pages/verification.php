@@ -233,7 +233,7 @@ if ($chain_intact === true) {
     <title>Report Verification - DiSSENT</title>
     <meta name="description" content="Check whether a published DiSSENT report was recorded on the blockchain and whether the record chain is intact.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
     <link rel="stylesheet" href="../assets/css/verification.css?v=2">
 </head>
 
@@ -361,6 +361,9 @@ if ($chain_intact === true) {
                         $found_report['status'] ?? 'Not available'
                     );
                     ?>
+                    <?php if (($found_report['status'] ?? '') === 'Withdrawn'): ?>
+                        &ndash; withdrawn at the author&rsquo;s request and no longer published. The blockchain record below stays.
+                    <?php endif; ?>
                 </p>
 
                 <?php if ($ledger_available): ?>
@@ -537,6 +540,9 @@ if ($chain_intact === true) {
                                     $item['title'] ?? 'Untitled report'
                                 );
                                 ?>
+                                <?php if (($item['status'] ?? '') === 'Withdrawn'): ?>
+                                    <span class="verification-withdrawn">(withdrawn)</span>
+                                <?php endif; ?>
                             </td>
 
                             <td data-label="Journalist">

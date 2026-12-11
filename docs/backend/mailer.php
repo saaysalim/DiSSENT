@@ -419,3 +419,34 @@ function send_verification_outcome_email($email, $approved, $reason)
 
     return send_app_email($email, $heading, $content['html'], $content['text'], 'verification outcome');
 }
+
+
+// "Your report was withdrawn" / "Your report stays published" (addition A): the answer to a
+// removal request. Only the title and the reviewer's reason; never the report text.
+function send_report_removal_email($email, $report_title, $withdrawn, $reason)
+{
+    $title = trim((string) $report_title) !== '' ? trim((string) $report_title) : 'your report';
+    $reason = trim((string) $reason);
+
+    if ($withdrawn) {
+        $heading = 'Your report was withdrawn';
+        $paragraphs = array(
+            'As you asked, your report "' . $title . '" was withdrawn. It no longer appears in Publications, the Media Centre or search, and its page now says that it was withdrawn.',
+            'Its fingerprint stays on the blockchain, because blockchain records cannot be deleted; the Verification page shows the report as withdrawn.',
+        );
+        if ($reason !== '') {
+            $paragraphs[] = 'Note from the reviewer: ' . $reason;
+        }
+    } else {
+        $heading = 'Your report stays published';
+        $paragraphs = array(
+            'A reviewer looked at your request to remove your report "' . $title . '" and decided to keep it published.',
+            'Reason: ' . ($reason !== '' ? $reason : '(no reason given)'),
+            'If you have questions, please use the Contact page.',
+        );
+    }
+
+    $content = email_layout($heading, $paragraphs, 'Open My reports', app_page_url('reports.php'), 'You get this email because you asked for one of your reports to be removed.');
+    return send_app_email($email, $heading, $content['html'], $content['text'], 'report removal');
+}
+

@@ -80,7 +80,7 @@ if ($invite && $account && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="referrer" content="no-referrer">
     <title>Invite - DiSSENT</title>
     <meta name="description" content="Accept an invite to join a partner organisation on DiSSENT.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
 </head>
 <body>

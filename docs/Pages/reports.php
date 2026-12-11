@@ -10,6 +10,7 @@ require_login();
 require_once __DIR__ . '/../backend/report_check.php';
 require_once __DIR__ . '/../backend/admin_tools.php';   // admin_time(): DD/MM/YYYY HH:MM UTC
 require_once __DIR__ . '/../backend/pdf_clean.php';     // removes PDF metadata
+require_once __DIR__ . '/../backend/report_manage.php'; // delete, removal requests, duplicates (addition A)
 
 $user_id = (int) $_SESSION['user_id'];
 $max_document_size = 5 * 1024 * 1024;
@@ -222,6 +223,11 @@ if (isset($_GET['document'])) {
 $errors = array();
 $success = $_SESSION['report_success'] ?? '';
 unset($_SESSION['report_success']);
+// A refused delete or removal request (addition A).
+$action_error = $_SESSION['report_action_error'] ?? '';
+unset($_SESSION['report_action_error']);
+// Set when the new report looks like one sent in the last 24 hours (addition A).
+$duplicate_warning = null;
 
 $form = array(
     'title' => '',
@@ -261,7 +267,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /*
      * PHP may discard the entire request when post_max_size is exceeded.
      */
-    if (($_POST['action'] ?? '') === 'publish_settings') {
+    if (in_array($_POST['action'] ?? '', array('delete_report', 'request_removal'), true)) {
+        // Addition A: the author deletes a Pending/Rejected report, or asks for an approved one
+        // to be removed. Checked on the server (only the author, only those statuses).
+        verify_csrf();
+        $managed_id = (int) ($_POST['report_id'] ?? 0);
+        try {
+            $managed = $_POST['action'] === 'delete_report'
+                ? report_delete_own($user_id, $managed_id)
+                : report_request_removal($user_id, $managed_id, is_string($_POST['removal_reason'] ?? null) ? $_POST['removal_reason'] : '');
+        } catch (Throwable $exception) {
+            error_log('DiSSENT: report action failed: ' . get_class($exception));
+            $managed = array(false, 'This could not be saved. Please try again.');
+        }
+        $_SESSION[$managed[0] ? 'report_success' : 'report_action_error'] = $managed[1];
+        header('Location: reports.php' . ($managed[0] && $_POST['action'] === 'delete_report' ? '#myReportsHeading' : '#report-' . $managed_id), true, 303);
+        exit();
+    } elseif (($_POST['action'] ?? '') === 'publish_settings') {
         /*
          * "Show my name publicly" and "Publish my PDF" for one of the author's own reports
          * (plan phase 1). Takes effect at once, also for reports that are already published.
@@ -475,7 +497,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        if (empty($errors)) {
+        // Addition A: the same title, or almost the same text, from this author in the last
+        // 24 hours: ask first ("Send anyway" sends duplicate_ok=1).
+        if (empty($errors) && ($_POST['duplicate_ok'] ?? '') !== '1') {
+            try {
+                $duplicate_warning = report_find_duplicate($user_id, $form['title'], $form['description']);
+            } catch (Throwable $exception) {
+                error_log('DiSSENT: duplicate check failed: ' . get_class($exception));
+            }
+        }
+
+        if (empty($errors) && $duplicate_warning === null) {
             $stored_path = null;
             $transaction_started = false;
 
@@ -620,7 +652,9 @@ try {
     $sql =
         "SELECT r.id, r.title, r.category, r.description,
                 r.location, r.evidence, r.status, r.created_at,
-                r.rejection_reason, r.user_id, r.show_author_name, r.pdf_public,
+                r.rejection_reason, r.user_id, r.show_author_name, r.pdf_public, r.withdrawn_at,
+                (SELECT q.status FROM report_removal_requests q WHERE q.report_id = r.id ORDER BY q.id DESC LIMIT 1) AS removal_status,
+                (SELECT q.decision_reason FROM report_removal_requests q WHERE q.report_id = r.id ORDER BY q.id DESC LIMIT 1) AS removal_reason,
                 d.id AS document_id,
                 d.original_name AS document_name,
                 d.file_size AS document_size, d.cleaned_at AS document_cleaned_at, d.clean_failed AS document_clean_failed
@@ -663,6 +697,7 @@ $status_labels = array(
     'pending' => 'Pending review',
     'approved' => 'Published',
     'rejected' => 'Rejected',
+    'withdrawn' => 'Withdrawn',
     'verified' => 'Legacy verification status'
 );
 
@@ -683,8 +718,8 @@ try {
     <title>Reports - DiSSENT</title>
     <meta name="description" content="Submit a report with an optional PDF and follow its editorial review status.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
-    <link rel="stylesheet" href="../assets/css/reports.css?v=6">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/reports.css?v=7">
 </head>
 <body>
 
@@ -703,6 +738,10 @@ try {
         <div class="notice notice--success" role="status">
             <?php echo e($success); ?>
         </div>
+    <?php endif; ?>
+
+    <?php if (is_string($action_error) && $action_error !== ''): ?>
+        <div class="notice notice--error" role="alert"><?php echo e($action_error); ?></div>
     <?php endif; ?>
 
     <?php if (!empty($errors)): ?>
@@ -840,9 +879,24 @@ try {
                         <small class="report-help">You can change both later under &ldquo;My reports&rdquo;.</small>
                     </fieldset>
 
+                    <?php if ($duplicate_warning !== null): ?>
+                        <!-- Addition A: looks like a report sent in the last 24 hours. -->
+                        <div class="notice notice--warning report-duplicate" role="alert" id="duplicateWarning" tabindex="-1">
+                            <p><strong>This looks like a report you already sent:</strong>
+                                #<?php echo (int) $duplicate_warning['id']; ?> &ldquo;<?php echo e($duplicate_warning['title']); ?>&rdquo;
+                                (same title or almost the same text, in the last 24 hours).</p>
+                            <p>Send it anyway only if it is a different report. If you attached a PDF, select it again first.</p>
+                            <input type="hidden" name="duplicate_ok" value="1">
+                            <div class="report-duplicate__actions">
+                                <button type="submit" class="report-submit">Send anyway</button>
+                                <a class="btn-secondary" href="reports.php">Cancel</a>
+                            </div>
+                        </div>
+                    <?php else: ?>
                     <button type="submit" class="report-submit">
                         Submit for review
                     </button>
+                    <?php endif; ?>
                 </form>
                 <?php endif; ?>
             </div>
@@ -993,7 +1047,11 @@ try {
                             <dd><?php echo e(admin_time($row['created_at'])); ?></dd>
                         </dl>
 
-                        <?php if ((int) $row['user_id'] === $user_id): ?>
+                        <?php if ((int) $row['user_id'] === $user_id && $status_key === 'withdrawn'): ?>
+                            <p class="report-help report-withdrawn-note">Withdrawn<?php echo $row['withdrawn_at'] ? ' on ' . e(admin_time($row['withdrawn_at'])) : ''; ?> at your request. It is no longer published; its blockchain record stays.</p>
+                        <?php endif; ?>
+
+                        <?php if ((int) $row['user_id'] === $user_id && $status_key !== 'withdrawn'): ?>
                             <!-- The author's publishing choices (plan phase 1). -->
                             <form method="POST" action="reports.php" class="report-publish-choices report-publish-choices--saved">
                                 <?php echo csrf_field(); ?>
@@ -1028,6 +1086,41 @@ try {
                                     View verification record
                                 </a>
                             </p>
+                        <?php endif; ?>
+
+                        <?php if ((int) $row['user_id'] === $user_id && in_array($status_key, array('pending', 'rejected'), true)): ?>
+                            <!-- Addition A: delete a report that is waiting or was rejected. -->
+                            <details class="report-manage">
+                                <summary class="report-manage__toggle">Delete&hellip;</summary>
+                                <p>Are you sure? This deletes the report and its document. It cannot be undone.</p>
+                                <form method="POST" action="reports.php">
+                                    <?php echo csrf_field(); ?>
+                                    <input type="hidden" name="action" value="delete_report">
+                                    <input type="hidden" name="report_id" value="<?php echo (int) $row['id']; ?>">
+                                    <button type="submit" class="report-manage__danger">Yes, delete this report</button>
+                                </form>
+                            </details>
+                        <?php elseif ((int) $row['user_id'] === $user_id && $status_key === 'approved'): ?>
+                            <?php if ($row['removal_status'] === 'pending'): ?>
+                                <p class="report-help">Removal requested. A reviewer will decide and you will get an email.</p>
+                            <?php else: ?>
+                                <?php if ($row['removal_status'] === 'kept'): ?>
+                                    <p class="report-help">Your last removal request was declined<?php echo $row['removal_reason'] ? ': ' . e($row['removal_reason']) : '.'; ?></p>
+                                <?php endif; ?>
+                                <!-- Addition A: published reports cannot be deleted; ask for their removal. -->
+                                <details class="report-manage">
+                                    <summary class="report-manage__toggle">Request removal&hellip;</summary>
+                                    <form method="POST" action="reports.php">
+                                        <?php echo csrf_field(); ?>
+                                        <input type="hidden" name="action" value="request_removal">
+                                        <input type="hidden" name="report_id" value="<?php echo (int) $row['id']; ?>">
+                                        <label for="removalReason<?php echo (int) $row['id']; ?>">Why should it be removed?</label>
+                                        <textarea id="removalReason<?php echo (int) $row['id']; ?>" name="removal_reason" rows="2" maxlength="500" required placeholder="For example: Duplicate"></textarea>
+                                        <small class="report-help">A reviewer decides. If it is withdrawn, it disappears from Publications and search; its blockchain record stays.</small>
+                                        <button type="submit" class="btn-secondary">Send removal request</button>
+                                    </form>
+                                </details>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </article>
                 <?php endforeach; ?>

@@ -1500,7 +1500,7 @@ main h1:focus {
     text-decoration: none;
 }
 
-.help-launcher span {
+.help-launcher .help-launcher__icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1583,6 +1583,37 @@ main h1:focus {
     min-height: 44px;
     color: var(--secondary-color);
     font-weight: 600;
+}
+
+/* Phones (under 600px): a small round "?" button (44px) that covers less, and it stays out
+   of the way like "Back to top" (help.js adds is-tucked while it would cover text). */
+@media (max-width: 599px) {
+    .help-launcher {
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .help-launcher .help-launcher__text {
+        display: none;
+    }
+
+    .help-launcher .help-launcher__icon {
+        width: auto;
+        height: auto;
+        background: transparent;
+        color: #fff;
+        font-size: 1.3rem;
+        font-weight: 800;
+    }
+
+    .help-launcher.is-tucked {
+        visibility: hidden;
+        opacity: 0;
+    }
 }
 
 @media (max-width: 480px) {

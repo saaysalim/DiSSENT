@@ -113,7 +113,12 @@
         {
             "id": "reports-can-i-edit-or-delete-a-report-after-submitting-it",
             "section": "reports",
-            "text": "Can I edit or delete a report after submitting it?\nNot at the moment. If you need to correct a report, use the Contact page and include the report ID shown under \"My reports\"."
+            "text": "Can I edit or delete a report after submitting it?\nYou cannot edit a report, but you can delete or withdraw it.\nWaiting for review or rejected: open Reports, find it under \"My reports\", press \"Delete…\" and then \"Yes, delete this report\". The report and its document are deleted at once; this cannot be undone.\nAlready published: it cannot be deleted. Press \"Request removal…\", say why (for example \"Duplicate\") and send it. A reviewer decides and you get an email.\nIf it is withdrawn, it disappears from Publications, the Media Centre and search, and its page says \"This report was withdrawn\". Its fingerprint stays on the blockchain, because blockchain records cannot be deleted; Verification shows it as withdrawn.\nTo correct a report, delete it (or ask for its removal) and send a new one."
+        },
+        {
+            "id": "reports-why-does-dissent-say-this-looks-like-a-report-you",
+            "section": "reports",
+            "text": "Why does DiSSENT say \"This looks like a report you already sent\"?\nYou sent a report with the same title, or almost the same text, in the last 24 hours. This usually happens when a page was sent twice. Press \"Cancel\" if it is the same report, or \"Send anyway\" if it is a different one (select your PDF again first). Reviewers can also reject a report as a duplicate."
         },
         {
             "id": "independent-what-are-the-ways-to-join-dissent",

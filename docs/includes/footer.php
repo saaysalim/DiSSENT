@@ -16,8 +16,8 @@
 require_once __DIR__ . '/../backend/help.php';
 $dissent_on_help = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'help.php';
 ?>
-<a href="help.php#helpAssistant" class="help-launcher" id="helpLauncher"<?php echo $dissent_on_help ? '' : ' aria-controls="helpPanel" aria-expanded="false"'; ?>>
-    <span aria-hidden="true">?</span> Need help?
+<a href="help.php#helpAssistant" class="help-launcher" id="helpLauncher" aria-label="Need help?"<?php echo $dissent_on_help ? '' : ' aria-controls="helpPanel" aria-expanded="false"'; ?>>
+    <span class="help-launcher__icon" aria-hidden="true">?</span><span class="help-launcher__text" aria-hidden="true">Need help?</span>
 </a>
 <?php if (!$dissent_on_help): ?>
 <section class="help-panel" id="helpPanel" aria-labelledby="helpPanelHeading" hidden>
@@ -45,5 +45,5 @@ $dissent_on_help = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'help.php';
     <p>&copy; <?php echo date("Y"); ?> DiSSENT. All rights reserved.</p>
 </footer>
 
-<script src="../assets/JavaScript/app.js?v=6"></script>
-<script src="../assets/JavaScript/help.js?v=1"></script>
+<script src="../assets/JavaScript/app.js?v=7"></script>
+<script src="../assets/JavaScript/help.js?v=3"></script>

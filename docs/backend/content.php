@@ -398,6 +398,7 @@ function report_status_explanation($status)
         'Pending' => 'Waiting for a partner admin to review it.',
         'Approved' => 'Published in the Media Centre and sent to the verification service.',
         'Rejected' => 'Not published. The reason is shown with the report.',
+        'Withdrawn' => 'Taken off Publications after the author asked. Its blockchain record stays.',
     );
 
     return $explanations[$status] ?? 'Status from an older version of DiSSENT.';
@@ -1273,7 +1274,7 @@ function get_verification_stats()
         SELECT COUNT(DISTINCT r.id) AS total
         FROM reports r
         JOIN verification_chain vc ON vc.report_id = r.id
-        WHERE r.status = 'Approved'
+        WHERE r.status IN ('Approved', 'Withdrawn')  /* withdrawn: the record stays (addition A) */
           AND vc.block_hash IS NOT NULL
           AND vc.block_hash <> ''
     ");
@@ -1319,7 +1320,7 @@ function get_verification_history($limit = 10)
         FROM verification_chain vc
         JOIN reports r ON vc.report_id = r.id
         JOIN users u ON r.user_id = u.id
-        WHERE r.status = 'Approved'
+        WHERE r.status IN ('Approved', 'Withdrawn')  /* withdrawn: the record stays (addition A) */
           AND vc.block_hash IS NOT NULL
           AND vc.block_hash <> ''
         ORDER BY vc.created_at DESC
@@ -1382,7 +1383,7 @@ function find_verified_report($query)
         FROM reports r
         JOIN users u ON r.user_id = u.id
         LEFT JOIN verification_chain vc ON vc.report_id = r.id
-        WHERE r.status = 'Approved'
+        WHERE r.status IN ('Approved', 'Withdrawn')  /* withdrawn: the record stays (addition A) */
     ";
 
     $id = filter_var(
@@ -1595,8 +1596,18 @@ function faq_items()
                 ),
                 array(
                     'q' => 'Can I edit or delete a report after submitting it?',
-                    'a' => 'Not at the moment. If you need to correct a report, use the Contact page and include the report ID shown under "My reports".',
-                    'links' => array('contact_us.php' => 'Contact the team'),
+                    'a' => 'You cannot edit a report, but you can delete or withdraw it.',
+                    'steps' => array(
+                        'Waiting for review or rejected: open Reports, find it under "My reports", press "Delete…" and then "Yes, delete this report". The report and its document are deleted at once; this cannot be undone.',
+                        'Already published: it cannot be deleted. Press "Request removal…", say why (for example "Duplicate") and send it. A reviewer decides and you get an email.',
+                        'If it is withdrawn, it disappears from Publications, the Media Centre and search, and its page says "This report was withdrawn". Its fingerprint stays on the blockchain, because blockchain records cannot be deleted; Verification shows it as withdrawn.',
+                        'To correct a report, delete it (or ask for its removal) and send a new one.',
+                    ),
+                    'links' => array('reports.php' => 'Open Reports'),
+                ),
+                array(
+                    'q' => 'Why does DiSSENT say "This looks like a report you already sent"?',
+                    'a' => 'You sent a report with the same title, or almost the same text, in the last 24 hours. This usually happens when a page was sent twice. Press "Cancel" if it is the same report, or "Send anyway" if it is a different one (select your PDF again first). Reviewers can also reject a report as a duplicate.',
                 ),
             ),
         ),

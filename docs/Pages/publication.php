@@ -18,16 +18,19 @@ require_once __DIR__ . '/../backend/publications.php';
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
 $publication = null;
 $load_failed = false;
+$withdrawn = false;
 
 try {
     $publication = $id ? publication_get($id) : null;
+    // Addition A: a withdrawn report shows only that it was withdrawn (no content).
+    $withdrawn = !$publication && $id && publication_is_withdrawn($id);
 } catch (Throwable $exception) {
     error_log('DiSSENT: publication page failed: ' . get_class($exception));
     $load_failed = true;
 }
 
 if (!$publication) {
-    http_response_code($load_failed ? 503 : 404);
+    http_response_code($load_failed ? 503 : ($withdrawn ? 410 : 404));
 }
 
 $has_pdf = $publication && publication_pdf_path($publication) !== null;
@@ -40,9 +43,9 @@ $evidence_ok = $evidence !== '' && filter_var($evidence, FILTER_VALIDATE_URL) !=
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $publication ? e($publication['title']) : 'Publication not found'; ?> - DiSSENT</title>
+    <title><?php echo $publication ? e($publication['title']) : ($withdrawn ? 'Report withdrawn' : 'Publication not found'); ?> - DiSSENT</title>
     <meta name="description" content="<?php echo $publication ? e(publication_summary($publication['description'], 25)) : 'This publication could not be found.'; ?>">
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
     <link rel="stylesheet" href="../assets/css/publications.css?v=6">
 </head>
 <body>
@@ -54,7 +57,14 @@ $evidence_ok = $evidence !== '' && filter_var($evidence, FILTER_VALIDATE_URL) !=
 
     <p class="publication-back"><a href="publications.php">&larr; All publications</a></p>
 
-    <?php if (!$publication): ?>
+    <?php if ($withdrawn): ?>
+        <section class="publication-missing" aria-labelledby="missingHeading">
+            <h1 id="missingHeading">This report was withdrawn</h1>
+            <p>It was taken off Publications after its author asked. Its fingerprint stays on the blockchain and can still be checked on the Verification page.</p>
+            <p><a class="btn-primary" href="publications.php">Browse publications</a>
+               <a class="btn-secondary" href="verification.php?report_id=<?php echo (int) $id; ?>">Check the blockchain record</a></p>
+        </section>
+    <?php elseif (!$publication): ?>
         <section class="publication-missing" aria-labelledby="missingHeading">
             <h1 id="missingHeading"><?php echo $load_failed ? 'This publication is not available right now' : 'Publication not found'; ?></h1>
             <p>

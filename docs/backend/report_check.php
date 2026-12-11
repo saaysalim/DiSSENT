@@ -144,6 +144,9 @@ function report_author_status($status, $flagged)
     if ($status === 'Rejected') {
         return array('Rejected', 'Not published. The reason is shown with the report.');
     }
+    if ($status === 'Withdrawn') {
+        return array('Withdrawn', 'Taken off Publications after you asked. Its blockchain record stays.');
+    }
     if ($flagged) {
         return array('Needs extra review', 'An automatic check found details that need a closer look. A partner admin reads every report and decides.');
     }

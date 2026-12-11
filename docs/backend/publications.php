@@ -139,6 +139,13 @@ function publication_get($id)
     return $row;
 }
 
+// True when the report was published and later withdrawn (addition A).
+function publication_is_withdrawn($id)
+{
+    $id = (int) $id;
+    return $id > 0 && (bool) publications_query("SELECT 1 FROM reports WHERE id = ? AND status = 'Withdrawn'", 'i', array($id));
+}
+
 // About $words words of plain text, with "…" when it was shortened.
 function publication_summary($text, $words = 40)
 {

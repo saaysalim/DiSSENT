@@ -100,11 +100,86 @@
         });
     }
 
+    /*
+     * Phones (under 600px): "Need help?" is a small round "?" and stays out of the way like
+     * "Back to top": hidden while it would cover text, links or form fields; shown again for a
+     * moment when the reader scrolls up, while it has the keyboard focus or the panel is open.
+     */
+    function initialiseTuck(launcher, panel) {
+        var phone = window.matchMedia ? window.matchMedia("(max-width: 599px)") : null;
+        var CONTENT = "p,li,dt,dd,h1,h2,h3,h4,h5,h6,a,button,input,textarea,select,label,summary,td,th,img,blockquote,pre,figcaption,small,strong,span";
+        var lastY = window.scrollY;
+        var shownUntil = 0;
+        var timer = null;
+
+        function covers() {
+            // A 5 x 5 grid over the whole button, so content touching only an edge is seen too.
+            var box = launcher.getBoundingClientRect();
+            var points = [];
+            for (var gx = 0; gx < 5; gx++) {
+                for (var gy = 0; gy < 5; gy++) {
+                    points.push([box.left + 1 + (box.width - 2) * gx / 4, box.top + 1 + (box.height - 2) * gy / 4]);
+                }
+            }
+            for (var i = 0; i < points.length; i++) {
+                var stack = document.elementsFromPoint(points[i][0], points[i][1]);
+                for (var j = 0; j < stack.length; j++) {
+                    var el = stack[j];
+                    if (el === launcher || launcher.contains(el) || el.closest("#helpPanel,#backToTop")) {
+                        continue;
+                    }
+                    if (el.matches(CONTENT)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function update() {
+            var y = window.scrollY;
+            if (y < lastY - 4) {
+                shownUntil = Date.now() + 2500;
+            }
+            lastY = y;
+
+            var keep = !phone || !phone.matches || document.activeElement === launcher
+                || (panel && !panel.hidden) || Date.now() < shownUntil;
+            // Measure with the button shown, so its own spot is what gets checked.
+            launcher.classList.remove("is-tucked");
+            launcher.classList.toggle("is-tucked", !keep && covers());
+
+            clearTimeout(timer);
+            if (Date.now() < shownUntil) {
+                timer = setTimeout(update, shownUntil - Date.now() + 50);
+            }
+        }
+
+        // At most one check per screen frame while scrolling.
+        var pending = false;
+        function schedule() {
+            if (!pending) {
+                pending = true;
+                window.requestAnimationFrame(function () { pending = false; update(); });
+            }
+        }
+        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("resize", schedule, { passive: true });
+        launcher.addEventListener("focus", update);
+        launcher.addEventListener("blur", update);
+        update();
+        return update;
+    }
+
     // "Need help?" opens the panel (on help.php it jumps to the box at the top instead).
     function initialiseLauncher() {
         var launcher = document.getElementById("helpLauncher");
         var panel = document.getElementById("helpPanel");
-        if (!launcher || !panel) {
+        if (!launcher) {
+            return;
+        }
+        var retuck = initialiseTuck(launcher, panel);
+        if (!panel) {
             return;
         }
         var close = panel.querySelector("[data-help-close]");
@@ -118,6 +193,7 @@
             } else if (!open) {
                 launcher.focus();
             }
+            retuck();
         }
 
         launcher.addEventListener("click", function (event) {

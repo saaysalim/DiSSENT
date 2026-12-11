@@ -346,3 +346,86 @@
     flex: 0 0 auto;
     margin: 0;
 }
+
+/* Addition A: withdrawn status, delete / removal request, duplicate warning. */
+.reports-page .report-status-withdrawn {
+    background: #e7e9ee;
+    color: #3b4352;
+}
+
+.reports-page .report-manage {
+    margin-top: 0.75rem;
+}
+
+.reports-page .report-manage__toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--secondary-color);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.reports-page .report-manage form {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.reports-page .report-manage textarea {
+    width: 100%;
+    min-height: 4rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--field-border);
+    border-radius: var(--field-radius);
+    font: inherit;
+}
+
+.reports-page .report-manage .btn-secondary,
+.reports-page .report-manage__danger {
+    justify-self: start;
+}
+
+.reports-page .report-manage__danger {
+    min-height: 44px;
+    padding: 0.6rem 1.1rem;
+    border: 0;
+    border-radius: 8px;
+    background: #a3303a;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.reports-page .report-manage__danger:hover {
+    background: #862630;
+}
+
+.reports-page .report-duplicate {
+    border-color: #e2b25a;
+    background: #fff6e2;
+    color: #5c4300;
+    font-weight: 400;
+}
+
+.reports-page .report-duplicate p + p {
+    margin-top: 0.4rem;
+}
+
+.reports-page .report-duplicate__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+@media (max-width: 600px) {
+    .reports-page .report-manage .btn-secondary,
+    .reports-page .report-manage__danger,
+    .reports-page .report-duplicate__actions > * {
+        justify-self: stretch;
+        width: 100%;
+    }
+}
+

@@ -19,6 +19,7 @@ require_once __DIR__ . '/../backend/admin_tools.php';
 require_once __DIR__ . '/../backend/invites.php';
 require_once __DIR__ . '/../backend/report_check.php';
 require_once __DIR__ . '/../backend/journalist_verification.php';
+require_once __DIR__ . '/../backend/report_manage.php';   // removal requests (addition A)
 
 $account = require_role(array_merge(REVIEWER_ROLES, ADMIN_PAGE_ROLES));
 $is_partner = in_array($account['role'], REVIEWER_ROLES, true);   // reports and invites
@@ -52,6 +53,25 @@ $invite_result = $_SESSION['invite_notice'] ?? null;
 unset($_SESSION['invite_notice']);
 $invite_email = '';
 $invite_action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+
+// Addition A: removal requests for published reports (partner admins: their organisation;
+// the super admin: the shared queue). Result shown in that section.
+$removal_notice = $_SESSION['removal_notice'] ?? null;
+unset($_SESSION['removal_notice']);
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $invite_action === 'removal_decide') {
+    verify_csrf();
+    $removal_decision = is_string($_POST['decision'] ?? null) ? $_POST['decision'] : '';
+    $removal_reason = is_string($_POST['removal_reason'] ?? null) ? $_POST['removal_reason'] : '';
+    try {
+        $removal_result = report_removal_decide($account, (int) ($_POST['request_id'] ?? 0), $removal_decision, $removal_reason);
+    } catch (Throwable $error) {
+        error_log('DiSSENT: removal decision failed: ' . get_class($error));
+        $removal_result = array(false, 'The decision could not be saved. Please try again.');
+    }
+    $_SESSION['removal_notice'] = $removal_result;
+    header('Location: review.php#removalRequests', true, 303);
+    exit();
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $invite_action === 'verify_decide') {
     verify_csrf();
@@ -104,6 +124,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $invite_action === 'veri
     $report_id = filter_var($_POST['report_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
     $decision = is_string($_POST['decision'] ?? null) ? $_POST['decision'] : '';
     $reason_input = is_string($_POST['rejection_reason'] ?? null) ? trim($_POST['rejection_reason']) : '';
+    // Addition A: "Reject: duplicate" fills in a standard reason (anything typed is kept after it).
+    if ($decision === 'Rejected-duplicate') {
+        $decision = 'Rejected';
+        $reason_input = 'Duplicate: this report repeats a report you already sent.' . ($reason_input !== '' ? ' ' . $reason_input : '');
+    }
     $submitted_id = $report_id ? (int) $report_id : 0;
 
     $result = report_review_decide($account, (int) $report_id, $decision, $reason_input);
@@ -120,6 +145,12 @@ $journalists = array();
 $invites = array();
 $applications = array();
 $jv_decisions = array();
+$removal_requests = array();
+try {
+    $removal_requests = report_removal_requests($account);
+} catch (Throwable $exception) {
+    error_log('DiSSENT: removal requests could not be loaded.');
+}
 $verify_load_failed = false;
 
 if ($can_verify) {
@@ -207,6 +238,7 @@ $status_labels = array(
     'Approved' => 'Published',
     'Rejected' => 'Rejected',
     'Verified' => 'Older report: publication decision needed',
+    'Withdrawn' => 'Withdrawn (removed from Publications after the author asked)',
 );
 ?>
 <!DOCTYPE html>
@@ -219,7 +251,7 @@ $status_labels = array(
     <title><?php echo $is_partner ? 'Report Review' : 'Verification requests'; ?> - DiSSENT</title>
     <meta name="description" content="Partner administrators review reports before they are published on DiSSENT.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
     <link rel="stylesheet" href="../assets/css/admin.css?v=14">
 </head>
 
@@ -242,7 +274,8 @@ $status_labels = array(
         <h1 id="reviewHeading">Verification requests</h1>
         <p>
             Independent journalists who are not with MiCT or ECHO ask to be verified. Check their published
-            work and decide. Reports are reviewed by partner admins, not here.
+            work and decide. Below, you also decide removal requests for published reports from the shared
+            queue. Reports themselves are reviewed by partner admins, not here.
         </p>
     <?php endif; ?>
 </section>
@@ -255,6 +288,7 @@ $status_labels = array(
             <li><a href="#submittedReports">Reports</a></li>
             <li><a href="#reviewDecisions">Recent decisions</a></li>
             <li><a href="#journalists">Journalists and invites</a></li>
+            <li><a href="#removalRequests">Removal requests (<?php echo count($removal_requests); ?>)</a></li>
             <?php if ($can_verify): ?>
                 <li><a href="#verificationRequests">Verification requests (<?php echo count($applications); ?>)</a></li>
             <?php endif; ?>
@@ -413,6 +447,7 @@ $status_labels = array(
                             <div class="review-buttons">
                                 <button type="submit" name="decision" value="Approved" class="review-button review-approve">Approve and publish</button>
                                 <button type="submit" name="decision" value="Rejected" class="review-button review-reject">Reject report</button>
+                                <button type="submit" name="decision" value="Rejected-duplicate" class="review-button review-reject review-reject--quick">Reject: duplicate</button>
                                 <a href="reports.php?review=<?php echo $id; ?>" class="review-button review-document">Open report and document</a>
                             </div>
                         </form>
@@ -447,6 +482,46 @@ $status_labels = array(
         <?php endif; ?>
 
     <?php endif; ?>
+
+    <!-- Addition A: authors ask for published reports to be removed. Partner admins see their
+         organisation's, the super admin the shared queue's. -->
+    <section class="review-removals" id="removalRequests" aria-labelledby="removalHeading">
+        <h2 id="removalHeading">Removal requests</h2>
+        <p class="review-muted">
+            Authors cannot delete published reports; they ask for their removal. &ldquo;Withdraw&rdquo; takes the report off
+            Publications, the Media Centre and search, and its page then says it was withdrawn; its blockchain record stays.
+            &ldquo;Keep published&rdquo; needs a reason, which the author sees. Both are logged and the author is emailed.
+        </p>
+        <?php if (is_array($removal_notice) && count($removal_notice) === 2): ?>
+            <div class="notice notice--<?php echo $removal_notice[0] ? 'success' : 'error'; ?>" role="<?php echo $removal_notice[0] ? 'status' : 'alert'; ?>"><?php echo e($removal_notice[1]); ?></div>
+        <?php endif; ?>
+        <?php if (!$removal_requests): ?>
+            <div class="review-card"><p>There are no removal requests waiting.</p></div>
+        <?php endif; ?>
+        <?php foreach ($removal_requests as $rq): ?>
+            <article class="review-card" id="removal-<?php echo (int) $rq['id']; ?>">
+                <h3><?php echo e($rq['title']); ?></h3>
+                <p>
+                    <strong>Report ID:</strong> <?php echo (int) $rq['report_id']; ?><br>
+                    <strong>Author:</strong> <?php echo e($rq['author'] ?? 'Unavailable account'); ?><br>
+                    <strong>Requested:</strong> <?php echo e(admin_time($rq['created_at'])); ?><br>
+                    <strong>Reason:</strong> <?php echo e($rq['reason']); ?>
+                </p>
+                <p><a href="publication.php?id=<?php echo (int) $rq['report_id']; ?>" target="_blank" rel="noopener">Open the published report (new tab)</a></p>
+                <form method="POST" action="review.php#removalRequests" class="review-form">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="action" value="removal_decide">
+                    <input type="hidden" name="request_id" value="<?php echo (int) $rq['id']; ?>">
+                    <label for="removalReason<?php echo (int) $rq['id']; ?>">Reason &ndash; required to keep it published (the author sees it)</label>
+                    <textarea id="removalReason<?php echo (int) $rq['id']; ?>" name="removal_reason" maxlength="2000" rows="2"></textarea>
+                    <div class="review-buttons">
+                        <button type="submit" name="decision" value="withdraw" class="review-button review-reject">Withdraw report</button>
+                        <button type="submit" name="decision" value="keep" class="review-button review-approve">Keep published</button>
+                    </div>
+                </form>
+            </article>
+        <?php endforeach; ?>
+    </section>
 
     <?php if ($is_partner): ?>
     <section class="review-journalists" id="journalists" aria-labelledby="journalistsHeading">

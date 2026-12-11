@@ -19,7 +19,7 @@ require_once __DIR__ . '/../backend/content.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy notice - DiSSENT</title>
     <meta name="description" content="What personal data DiSSENT stores, who can see it, how long it is kept and how to ask about it.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=9">
+    <link rel="stylesheet" href="../assets/css/base.css?v=10">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>
@@ -111,7 +111,7 @@ require_once __DIR__ . '/../backend/content.php';
             Your data is kept until you delete your account. Failed-login records are deleted after
             one day, message request records (used for the limits) after 8 days, and password-reset
             links work for 60 minutes after they are sent, then stop working. Email confirmation links
-            work for 24 hours. The details of a verification request are deleted 30 days after the decision. The super admin can delete
+            work for 24 hours. The details of a verification request are deleted 30 days after the decision. You can delete your own reports that are waiting for review or were rejected, with their PDF, at any time (Reports, &ldquo;My reports&rdquo;). A published report can be withdrawn at your request: it is no longer shown to anyone, but it stays in the database and its fingerprint stays on the blockchain. The super admin can delete
             a Contact form message earlier, for example once it has been answered.
         </p>
         <p>

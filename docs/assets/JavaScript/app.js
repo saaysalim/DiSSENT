@@ -293,12 +293,14 @@
 
         // True when something readable or clickable is under the button's spot.
         function coversContent() {
+            // A 5 x 5 grid over the whole button, so content touching only an edge is seen too.
             var box = button.getBoundingClientRect();
-            var points = [
-                [box.left + box.width / 2, box.top + box.height / 2],
-                [box.left + 4, box.top + 4], [box.right - 4, box.top + 4],
-                [box.left + 4, box.bottom - 4], [box.right - 4, box.bottom - 4]
-            ];
+            var points = [];
+            for (var gx = 0; gx < 5; gx++) {
+                for (var gy = 0; gy < 5; gy++) {
+                    points.push([box.left + 1 + (box.width - 2) * gx / 4, box.top + 1 + (box.height - 2) * gy / 4]);
+                }
+            }
             for (var i = 0; i < points.length; i++) {
                 var stack = document.elementsFromPoint(points[i][0], points[i][1]);
                 for (var j = 0; j < stack.length; j++) {
@@ -339,8 +341,16 @@
             }
         }
 
-        window.addEventListener("scroll", update, { passive: true });
-        window.addEventListener("resize", update, { passive: true });
+        // At most one check per screen frame while scrolling.
+        var pending = false;
+        function schedule() {
+            if (!pending) {
+                pending = true;
+                window.requestAnimationFrame(function () { pending = false; update(); });
+            }
+        }
+        window.addEventListener("scroll", schedule, { passive: true });
+        window.addEventListener("resize", schedule, { passive: true });
         button.addEventListener("focus", update);
         button.addEventListener("blur", update);
         update();

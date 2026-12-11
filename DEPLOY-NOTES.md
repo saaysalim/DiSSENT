@@ -5,6 +5,23 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
+## Addition A – Deleting and withdrawing reports (11/12/2026)
+
+**Run the migration** (safe to run twice):
+
+```powershell
+Get-Content .\database\migrations\2026-12-10_report_withdrawal.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+```
+
+It adds `reports.withdrawn_at` and the table `report_removal_requests`; reports can now have the status
+"Withdrawn". New file: `docs/backend/report_manage.php`. No new `.env` settings, no container changes.
+Withdrawn reports keep their blockchain record (it cannot be deleted).
+
+Same release, CSS and JavaScript only: on phones "Need help?" is a small round "?" that stays out of
+the way like "Back to top" (`base.css`, `help.js`, `app.js`, `footer.php`).
+
+---
+
 ## Plan phase 3 – Find people by name or email (10/12/2026)
 
 **Run the migration** (safe to run twice):
