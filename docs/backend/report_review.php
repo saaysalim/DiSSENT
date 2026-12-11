@@ -176,7 +176,7 @@ function report_review_decide(array $account, $report_id, $decision, $reason)
     }
 
     // Email the author about the new status, unless they switched "Report updates" off.
-    if (report_review_notify_author((int) $report['user_id'], $report['title'], $decision === 'Approved', $saved_reason)) {
+    if (report_review_notify_author((int) $report['user_id'], $report['title'], $decision === 'Approved', $saved_reason, $report_id)) {
         $notice .= ' The journalist was emailed.';
     }
 
@@ -228,7 +228,7 @@ function report_review_decide(array $account, $report_id, $decision, $reason)
 
 
 // Sends the status email to the author if their "Report updates" setting is on. Returns true when sent.
-function report_review_notify_author($user_id, $title, $published, $reason)
+function report_review_notify_author($user_id, $title, $published, $reason, $report_id = 0)
 {
     try {
         $stmt = report_review_query(
@@ -243,7 +243,7 @@ function report_review_notify_author($user_id, $title, $published, $reason)
         if (!$row || (int) $row['wanted'] !== 1) {
             return false;
         }
-        return send_report_status_email($row['email'], $title, $published, (string) $reason);
+        return send_report_status_email($row['email'], $title, $published, (string) $reason, (int) $report_id);
     } catch (Throwable $error) {
         error_log('DiSSENT: report status email failed for user ' . (int) $user_id);
         return false;

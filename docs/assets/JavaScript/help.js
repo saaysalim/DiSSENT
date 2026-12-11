@@ -112,7 +112,10 @@
         var shownUntil = 0;
         var timer = null;
 
-        function covers() {
+        // Something people click (11/12/2026): "Need help?" never blocks it, on any screen size.
+        var CLICKABLE = "a,button,input,textarea,select,label,summary";
+
+        function covers(selector) {
             // A 5 x 5 grid over the whole button, so content touching only an edge is seen too.
             var box = launcher.getBoundingClientRect();
             var points = [];
@@ -128,7 +131,7 @@
                     if (el === launcher || launcher.contains(el) || el.closest("#helpPanel,#backToTop")) {
                         continue;
                     }
-                    if (el.matches(CONTENT)) {
+                    if (el.matches(selector) || (selector === CLICKABLE && el.closest(CLICKABLE))) {
                         return true;
                     }
                 }
@@ -143,11 +146,12 @@
             }
             lastY = y;
 
-            var keep = !phone || !phone.matches || document.activeElement === launcher
-                || (panel && !panel.hidden) || Date.now() < shownUntil;
+            var small = phone && phone.matches;
+            var keep = document.activeElement === launcher || (panel && !panel.hidden) || Date.now() < shownUntil;
             // Measure with the button shown, so its own spot is what gets checked.
+            // Phones: out of the way of any text. Larger screens: out of the way of links and buttons.
             launcher.classList.remove("is-tucked");
-            launcher.classList.toggle("is-tucked", !keep && covers());
+            launcher.classList.toggle("is-tucked", !keep && covers(small ? CONTENT : CLICKABLE));
 
             clearTimeout(timer);
             if (Date.now() < shownUntil) {

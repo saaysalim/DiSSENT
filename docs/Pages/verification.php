@@ -233,7 +233,7 @@ if ($chain_intact === true) {
     <title>Report Verification - DiSSENT</title>
     <meta name="description" content="Check whether a published DiSSENT report was recorded on the blockchain and whether the record chain is intact.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/verification.css?v=2">
 </head>
 
@@ -331,6 +331,11 @@ if ($chain_intact === true) {
                     ?>
                 </h2>
 
+                <?php if (($found_report['status'] ?? '') === 'Approved'): ?>
+                    <?php /* One rule for report links (11/12/2026): the report itself opens its article. */ ?>
+                    <p><a class="btn-primary" href="publications.php?id=<?php echo (int) $found_report['id']; ?>">Read the report</a></p>
+                <?php endif; ?>
+
                 <p>
                     <strong>Report ID:</strong>
                     <?php echo (int) $found_report['id']; ?>
@@ -425,7 +430,7 @@ if ($chain_intact === true) {
                         href="verification.php?report_id=<?php echo (int) $found_report['id']; ?>"
                         class="btn-secondary"
                     >
-                        Try Again
+                        Check the blockchain record again
                     </a>
 
                 <?php endif; ?>
@@ -503,7 +508,7 @@ if ($chain_intact === true) {
             <p>
                 These published reports have a digital fingerprint (a hash) recorded on the
                 blockchain, a shared record that cannot be changed later without it showing.
-                Choose “View Record” to see the record the blockchain service holds for a report.
+                Choose “Check the blockchain record” to see the record the blockchain service holds for a report, or the title to read the report.
                 The date and hash in this table are the website’s own copy.
             </p>
 
@@ -535,11 +540,11 @@ if ($chain_intact === true) {
 
                         <tr>
                             <td data-label="Title">
-                                <?php
-                                echo $verification_escape(
-                                    $item['title'] ?? 'Untitled report'
-                                );
-                                ?>
+                                <?php if (($item['status'] ?? '') === 'Approved'): ?>
+                                    <a href="publications.php?id=<?php echo (int) ($item['id'] ?? 0); ?>"><?php echo $verification_escape($item['title'] ?? 'Untitled report'); ?></a>
+                                <?php else: ?>
+                                    <?php echo $verification_escape($item['title'] ?? 'Untitled report'); ?>
+                                <?php endif; ?>
                                 <?php if (($item['status'] ?? '') === 'Withdrawn'): ?>
                                     <span class="verification-withdrawn">(withdrawn)</span>
                                 <?php endif; ?>
@@ -584,9 +589,7 @@ if ($chain_intact === true) {
 
                             <td data-label="Details">
                                 <?php if ($history_id > 0): ?>
-                                    <a href="verification.php?report_id=<?php echo $history_id; ?>">
-                                        View Record
-                                    </a>
+                                    <a href="verification.php?report_id=<?php echo $history_id; ?>">Check the blockchain record</a>
                                 <?php else: ?>
                                     Not available
                                 <?php endif; ?>
@@ -617,7 +620,7 @@ if ($chain_intact === true) {
             <ul class="unrecorded-list">
                 <?php foreach ($unrecorded as $item): ?>
                     <li>
-                        <strong><?php echo $verification_escape($item['title'] ?? 'Untitled report'); ?></strong>
+                        <strong><a href="publications.php?id=<?php echo (int) $item['id']; ?>"><?php echo $verification_escape($item['title'] ?? 'Untitled report'); ?></a></strong>
                         <span>Report ID <?php echo (int) $item['id']; ?> · submitted <?php echo $verification_escape($verification_date($item['created_at'] ?? null)); ?></span>
                     </li>
                 <?php endforeach; ?>

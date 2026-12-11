@@ -19,7 +19,7 @@ require_once __DIR__ . '/../backend/content.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy notice - DiSSENT</title>
     <meta name="description" content="What personal data DiSSENT stores, who can see it, how long it is kept and how to ask about it.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>
@@ -88,7 +88,7 @@ require_once __DIR__ . '/../backend/content.php';
     <section class="info-card" aria-labelledby="seeHeading">
         <h2 id="seeHeading">Who can see it</h2>
         <ul>
-            <li><strong>Everyone:</strong> approved reports on the Publications page and in the Media Centre. Your name and professional category are shown only if you chose &ldquo;Show my name publicly&rdquo; (otherwise &ldquo;DiSSENT contributor&rdquo;). Your PDF is public only if you chose &ldquo;Publish my PDF with the report&rdquo;. Hidden details in report PDFs (author name, software, dates) are removed when you send them; a PDF that cannot be cleaned is never published. You can change both choices under &ldquo;My reports&rdquo;.</li>
+            <li><strong>Everyone:</strong> approved reports on the Publications page and in the Media Centre. Your name and professional category are shown by default; if you tick &ldquo;Hide my name&rdquo;, the byline is &ldquo;DiSSENT contributor&rdquo; instead. Your PDF is public only if you chose &ldquo;Publish my PDF with the report&rdquo;. Hidden details in report PDFs (author name, software, dates) are removed when you send them; a PDF that cannot be cleaned is never published. You can change both choices under &ldquo;My reports&rdquo;.</li>
             <li><strong>Other members:</strong> only your contacts (people who accepted your message request, or whose request you accepted) see your name and professional category in Messaging, and the messages you send them. A person you send a message request to sees your name, professional category and first message. Logged-in members can find you by typing at least 3 letters of your name in Messaging and see your name and organisation, unless you switch on &ldquo;Hide me from name search&rdquo; in Settings. Your email address is never shown to other members, and there is no list of all members to browse.</li>
             <li><strong>Partner admins</strong> (reviewers from partner organisations such as MiCT or ECHO): the reports in their review list (their organisation&rsquo;s journalists and members who are not in an organisation) and their PDFs, and the names and email addresses of their own organisation&rsquo;s journalists and the invites they sent.</li>
             <li><strong>The super admin</strong> (runs the site): messages held for review and their files, Contact form messages, and verification requests with the applicant&rsquo;s name and email address (partner admins see these too only if DiSSENT switches that on). The super admin does not review reports. Verification requests are never shown publicly.</li>

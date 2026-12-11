@@ -301,7 +301,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - DiSSENT</title>
     <meta name="description" content="Log in to DiSSENT to submit reports, read your messages and use your dashboard.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/auth.css?v=8">
     <script src="../assets/JavaScript/auth-forms.js?v=3" defer></script>
 </head>

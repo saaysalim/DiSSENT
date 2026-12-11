@@ -251,7 +251,7 @@ $status_labels = array(
     <title><?php echo $is_partner ? 'Report Review' : 'Verification requests'; ?> - DiSSENT</title>
     <meta name="description" content="Partner administrators review reports before they are published on DiSSENT.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/admin.css?v=14">
 </head>
 
@@ -458,7 +458,8 @@ $status_labels = array(
                         <div class="review-buttons">
                             <a href="reports.php?review=<?php echo $id; ?>" class="review-button review-document">Open report and document</a>
                             <?php if ($r['status'] === 'Approved'): ?>
-                                <a href="verification.php?report_id=<?php echo $id; ?>" class="review-button review-document">View verification</a>
+                                <a href="publications.php?id=<?php echo $id; ?>" class="review-button review-document">Read the published report</a>
+                                <a href="verification.php?report_id=<?php echo $id; ?>" class="review-button review-document">Check the blockchain record</a>
                             <?php endif; ?>
                         </div>
                     <?php endif; ?>
@@ -507,7 +508,7 @@ $status_labels = array(
                     <strong>Requested:</strong> <?php echo e(admin_time($rq['created_at'])); ?><br>
                     <strong>Reason:</strong> <?php echo e($rq['reason']); ?>
                 </p>
-                <p><a href="publication.php?id=<?php echo (int) $rq['report_id']; ?>" target="_blank" rel="noopener">Open the published report (new tab)</a></p>
+                <p><a href="publications.php?id=<?php echo (int) $rq['report_id']; ?>" target="_blank" rel="noopener">Open the published report (new tab)</a></p>
                 <form method="POST" action="review.php#removalRequests" class="review-form">
                     <?php echo csrf_field(); ?>
                     <input type="hidden" name="action" value="removal_decide">

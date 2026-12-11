@@ -4,7 +4,7 @@
  *
  * Only APPROVED reports are ever returned. Every public place that shows an author
  * (Publications, Media Centre, Verification) uses publication_byline_sql(): the author's
- * name only when they chose "Show my name publicly" (reports.show_author_name), otherwise
+ * name unless they ticked "Hide my name" (reports.show_author_name = 0, since 11/12/2026), otherwise
  * "DiSSENT contributor". Searching by name only finds reports whose author shows their name.
  * The PDF is public only when the author agreed (reports.pdf_public); it is served by
  * publication_file.php, never by a direct file path, and only after its metadata was removed

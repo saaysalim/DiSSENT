@@ -327,19 +327,21 @@ function send_invite_email($email, $organisation_name, $inviter_name, $invite_li
 
 // "Your report was published / not published" (partner review workflow, step 5).
 // Only the title, the decision and (when rejected) the reviewer's reason; never the report text.
-function send_report_status_email($email, $report_title, $published, $reason)
+// $report_id: the button opens that report (its article when published, its details otherwise).
+function send_report_status_email($email, $report_title, $published, $reason, $report_id = 0)
 {
+    $report_id = (int) $report_id;
     $title = trim((string) $report_title) !== '' ? trim((string) $report_title) : 'your report';
 
     if ($published) {
         $content = email_layout(
             'Your report was published',
             array(
-                'Good news: your report "' . $title . '" was reviewed by a partner admin and is now published in the DiSSENT Media Centre.',
+                'Good news: your report "' . $title . '" was reviewed by a partner admin and is now published on DiSSENT (Publications and the Media Centre).',
                 'Its fingerprint is recorded on the blockchain right after publication (if the service is offline, a little later).',
             ),
-            'Open the Media Centre',
-            app_page_url('media_center.php'),
+            'Read your published report',
+            app_page_url($report_id > 0 ? 'publications.php?id=' . $report_id : 'publications.php'),
             'You get these emails because "Report updates" is on in your Settings.'
         );
         $subject = 'Your report was published on DiSSENT';
@@ -351,8 +353,8 @@ function send_report_status_email($email, $report_title, $published, $reason)
                 'Reason: ' . (trim((string) $reason) !== '' ? trim((string) $reason) : '(no reason given)'),
                 'You can see the reason with the report under "My reports".',
             ),
-            'Open My reports',
-            app_page_url('reports.php'),
+            'Open your report',
+            app_page_url($report_id > 0 ? 'reports.php?review=' . $report_id : 'reports.php'),
             'You get these emails because "Report updates" is on in your Settings.'
         );
         $subject = 'Your report was not published on DiSSENT';

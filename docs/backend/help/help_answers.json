@@ -13,7 +13,7 @@
         {
             "id": "getting-started-where-can-i-read-published-reports",
             "section": "getting-started",
-            "text": "Where can I read published reports?\nOpen Publications in the menu (no account needed). It lists every approved report, newest first, 10 per page, with the byline, organisation, approval date and a short summary. Filter by organisation, or type a word in \"Search publications\" at the top of any page. \"Read report\" opens the whole report as an article, with its PDF if the author chose to publish it, and \"Verified on the blockchain\" when its fingerprint is recorded. The fingerprint shows that the text was not changed after approval; it does not prove that the report is true."
+            "text": "Where can I read published reports?\nOpen Publications in the menu (no account needed). The list shows every approved report, newest first, 10 per page, with the byline, organisation and approval date. Filter by organisation, or type a word in \"Search publications\" at the top of any page. Click a report to read it in full next to the list (on a phone it opens full screen, with \"Back to the list\"), with its PDF and \"Download PDF\" if the author chose to publish it. At the end, \"Fingerprint recorded on the blockchain · Check the record\" shows when its fingerprint is recorded. The fingerprint shows that the text was not changed after approval; it does not prove that the report is true."
         },
         {
             "id": "getting-started-how-do-i-find-my-way-around-on-a-phone-or-tablet",
@@ -158,7 +158,7 @@
         {
             "id": "verification-how-do-i-check-a-report",
             "section": "verification",
-            "text": "How do I check a report?\nOpen Verification, type a report ID or title in \"Find a Report\" and press \"Find Report\" (searching by a journalist's name is not possible, to protect authors who hide their name). You can also press \"View Record\" in the \"Recent Recorded Verifications\" table to request the current record from the verification service."
+            "text": "How do I check a report?\nOpen Verification, type a report ID or title in \"Find a Report\" and press \"Find Report\" (searching by a journalist's name is not possible, to protect authors who hide their name). You can also press \"Check the blockchain record\" in the list of recorded reports to request the current record from the verification service, or press a title to read the report."
         },
         {
             "id": "messaging-how-do-i-send-a-message",
@@ -203,7 +203,7 @@
         {
             "id": "safety-how-do-i-stay-safe-on-dissent",
             "section": "safety",
-            "text": "How do I stay safe on DiSSENT?\nNo website is completely safe, so share only what you need to.\nKeep \"Show my name publicly\" off if your name could put you or others at risk. You can use a pen name when you apply for verification.\nUse a general area, not an exact address, as the location of a report, and do not name sources who could be identified.\nCheck the text and pictures of a PDF before you upload it. DiSSENT removes hidden details such as the author name in its properties, but not what is written or shown inside the file.\nDo not send passwords or ID numbers in messages. Messages with personal details are held for an administrator to check.\nUse a strong password that you use nowhere else, and log out on shared computers."
+            "text": "How do I stay safe on DiSSENT?\nNo website is completely safe, so share only what you need to.\nYour name is shown on published reports by default. If it could put you or others at risk, tick \"Hide my name\" on the report form (or later under \"My reports\"); the byline is then \"DiSSENT contributor\". You can use a pen name when you apply for verification.\nUse a general area, not an exact address, as the location of a report, and do not name sources who could be identified.\nCheck the text and pictures of a PDF before you upload it. DiSSENT removes hidden details such as the author name in its properties, but not what is written or shown inside the file.\nDo not send passwords or ID numbers in messages. Messages with personal details are held for an administrator to check.\nUse a strong password that you use nowhere else, and log out on shared computers."
         },
         {
             "id": "safety-are-my-messages-encrypted",
@@ -218,12 +218,12 @@
         {
             "id": "privacy-who-can-see-my-reports",
             "section": "privacy",
-            "text": "Who can see my reports?\nBefore a decision, only you and the partner admins who review it can see your report. When it is approved, it is published on the Publications page and in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link and the approval date. Your name (and professional category) is shown only if you ticked \"Show my name publicly\"; otherwise the byline is \"DiSSENT contributor\", and nobody can find the report by searching your name. Your PDF is published with the report only if you ticked \"Publish my PDF with the report\" (for reports sent before 10/12/2026 it stays private unless you tick it). You can change both under \"My reports\" at any time."
+            "text": "Who can see my reports?\nBefore a decision, only you and the partner admins who review it can see your report. When it is approved, it is published on the Publications page and in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link and the approval date. Your name (and professional category) is shown by default. If you ticked \"Hide my name\", the byline is \"DiSSENT contributor\" and nobody can find the report by searching your name. Reports sent before 11/12/2026 now show the name too, unless the author ticks \"Hide my name\". Your PDF is published with the report only if you ticked \"Publish my PDF with the report\" (for reports sent before 10/12/2026 it stays private unless you tick it). You can change both under \"My reports\" at any time."
         },
         {
             "id": "privacy-who-can-see-my-name",
             "section": "privacy",
-            "text": "Who can see my name?\nOther members see your name and professional category only if they are your contact, or if you send them a message request. Members can also find you by typing your name in Messaging (they see your name and organisation), unless you switch on \"Hide me from name search\" in Settings. Your email address is never shown to other members, and there is no list of all members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked \"Show my name publicly\"; otherwise the byline is \"DiSSENT contributor\". You can change this for each report under \"My reports\"."
+            "text": "Who can see my name?\nOther members see your name and professional category only if they are your contact, or if you send them a message request. Members can also find you by typing your name in Messaging (they see your name and organisation), unless you switch on \"Hide me from name search\" in Settings. Your email address is never shown to other members, and there is no list of all members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown by default; if you ticked \"Hide my name\", the byline is \"DiSSENT contributor\". You can change this for each report under \"My reports\"."
         },
         {
             "id": "privacy-who-can-see-my-messages",

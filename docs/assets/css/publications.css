@@ -1,12 +1,71 @@
-/* Publications list and article (plan phase 1, 10/12/2026). Colours from base.css. */
+/* Publications (plan phase 1, 10/12/2026; two columns 11/12/2026). Colours from base.css.
+   Wider than 900px: list on the left (about 35%), the selected report on the right (about 65%).
+   900px and below: the list, or (class .is-reading) the report with "Back to the list". */
 
-.publications-page {
+.page-hero.page-hero--compact {
+    min-height: 0;
+    gap: 8px;
+    padding: 28px 20px;
+}
+
+.page-hero.page-hero--compact h1 {
+    font-size: clamp(1.6rem, 3.2vw, 2.2rem);
+}
+
+.page-hero.page-hero--compact h1 + p {
+    margin-top: 6px;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.pub-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+    align-items: start;
+    gap: clamp(1rem, 2.5vw, 2rem);
     width: 100%;
-    max-width: 60rem;
-    min-width: 0;
+    max-width: 90rem;
     margin: 0 auto;
-    padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem) 3rem;
+    padding: clamp(1.25rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem) 3rem;
     overflow-wrap: anywhere;
+}
+
+.pub-list-col,
+.pub-reader {
+    min-width: 0;
+}
+
+/* Desktop: the list stays in view and scrolls on its own. */
+@media (min-width: 901px) {
+    .pub-list-col {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        /* Room for the focus outline; at the bottom, room to scroll the last report clear of "Need help?". */
+        padding: 3px 6px 5rem 3px;
+        scrollbar-gutter: stable;
+    }
+
+    .pub-back {
+        display: none;
+    }
+}
+
+/* Phones and tablets: one thing at a time. */
+@media (max-width: 900px) {
+    .pub-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pub-layout:not(.is-reading) .pub-reader,
+    .pub-layout.is-reading .pub-list-col {
+        display: none;
+    }
+}
+
+.pub-back {
+    margin: 0 0 1rem;
 }
 
 /* ---------- Search and filter ---------- */
@@ -16,7 +75,7 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 0.75rem 1rem;
-    padding: 1rem 1.25rem;
+    padding: 0.9rem 1rem;
     border: 1px solid var(--card-border);
     border-radius: var(--card-radius);
     background: var(--card-color);
@@ -25,7 +84,7 @@
 .publications-filter__field {
     display: grid;
     gap: 0.35rem;
-    flex: 1 1 14rem;
+    flex: 1 1 11rem;
     min-width: 0;
 }
 
@@ -52,6 +111,13 @@
     outline-offset: 1px;
 }
 
+.publications-filter__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .publications-filter__clear {
     display: inline-flex;
     align-items: center;
@@ -61,70 +127,101 @@
     font-weight: 600;
 }
 
-/* ---------- List ---------- */
+/* ---------- List (left column) ---------- */
 
 .publications-count {
-    margin: 1.75rem 0 1rem;
+    margin: 1.25rem 0 0.75rem;
     color: var(--primary-color);
-    font-size: 1.15rem;
+    font-size: 1.05rem;
 }
 
-.publication-list {
+.pub-list {
     display: grid;
-    gap: 1rem;
+    gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-/* The whole card opens the report: the title link covers the card (bug fix 10/12/2026). */
-.publication-card article {
+.pub-item {
     position: relative;
-    cursor: pointer;
-    padding: 1.25rem 1.4rem;
+    padding: 0.6rem 0.9rem 0.7rem;
     border: 1px solid var(--card-border);
-    border-radius: var(--card-radius);
+    border-inline-start: 4px solid transparent;
+    border-radius: 0.6rem;
     background: var(--card-color);
-    box-shadow: var(--card-shadow);
 }
 
-.publication-card h3 {
-    margin: 0 0 0.15rem;
-    font-size: 1.25rem;
-    line-height: 1.35;
+.pub-item:hover {
+    border-color: #b3c0d4;
 }
 
-.publication-card h3 a {
+/* The selected report: highlighted. */
+.pub-item.is-selected {
+    border-color: #b3c0d4;
+    border-inline-start-color: var(--secondary-color);
+    background: #eef3fc;
+}
+
+.pub-item__link {
     display: block;
     min-height: 44px;   /* at least 44px to tap */
-    padding: 0.5rem 0;
+    padding: 0.35rem 0;
     color: var(--primary-color);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.35;
     text-decoration: none;
 }
 
-.publication-card h3 a::after {
+/* The whole row opens the report. */
+.pub-item__link::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
 }
 
-.publication-card h3 a:hover,
-.publication-card h3 a:focus-visible {
+.pub-item__link:hover,
+.pub-item__link:focus-visible {
     text-decoration: underline;
 }
 
-.publication-card h3 a:focus-visible {
+.pub-item__link:focus-visible {
     outline: none;
 }
 
-.publication-card article:focus-within {
+.pub-item:focus-within {
     outline: 3px solid var(--field-focus);
     outline-offset: 2px;
 }
 
-.publication-card article:hover {
-    border-color: #b3c0d4;
+.pub-item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0;
+    margin: 0;
+    color: var(--muted-text);
+    font-size: 0.88rem;
+}
+
+/* A two-line summary under each title, like a news list. */
+.pub-item__summary {
+    display: -webkit-box;
+    margin: 0.3rem 0 0;
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+/* The dot ends the part before it, so a wrapped line never starts with "·". */
+.pub-item__meta span:not(:last-child)::after {
+    content: "\00B7";
+    padding: 0 0.4rem;
 }
 
 .publication-meta {
@@ -136,25 +233,11 @@
     font-size: 0.92rem;
 }
 
-.publication-meta span + span::before {
+.publication-meta span:not(:last-child)::after {
     content: "\00B7";
     padding: 0 0.5rem;
-}
-
-.publication-summary {
-    margin: 0 0 0.75rem;
-    color: var(--text-color);
-    line-height: 1.65;
-}
-
-.publication-read {
-    position: relative;   /* above the card-wide title link */
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--secondary-color);
-    font-weight: 700;
+    color: var(--muted-text);
+    font-weight: 400;
 }
 
 .publication-empty {
@@ -171,7 +254,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-top: 1.5rem;
+    margin-top: 1rem;
     color: var(--muted-text);
 }
 
@@ -189,18 +272,6 @@
 }
 
 /* ---------- Article ---------- */
-
-.publication-back {
-    margin: 0 0 1rem;
-}
-
-.publication-back a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--secondary-color);
-    font-weight: 600;
-}
 
 .publication-article,
 .publication-missing {
@@ -220,42 +291,36 @@
     text-transform: uppercase;
 }
 
-.publication-article h1,
-.publication-missing h1 {
+/* Read like a news article (11/12/2026): big title, byline, a larger lead paragraph,
+   then the text in comfortable lines (about 70 characters). */
+.publication-article__title {
+    margin: 0 0 0.9rem;
+    color: var(--primary-color);
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+
+.publication-missing h2 {
     margin: 0 0 0.75rem;
     color: var(--primary-color);
-    font-size: clamp(1.6rem, 4vw, 2.3rem);
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
     line-height: 1.2;
 }
 
-.publication-verified {
-    display: grid;
-    gap: 0.25rem;
-    margin: 0 0 1.25rem;
-    padding: 0.75rem 1rem;
-    border-left: 4px solid #a9cdbb;
-    border-radius: 0.4rem;
-    background: #edf8f1;
+.publication-article .publication-meta {
+    margin-bottom: 1.25rem;
+    font-size: 0.95rem;
 }
 
-/* Only the words are a link, not the whole green bar (bug fix 10/12/2026). */
-.publication-verified a {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 44px;
-    color: #20553b;
+.publication-article .publication-meta span:first-child {
+    color: var(--primary-color);
     font-weight: 700;
 }
 
-.publication-verified__note {
-    color: #20553b;
-    font-size: 0.9rem;
-}
-
 .publication-article__body {
-    padding-top: 1.25rem;
+    max-width: 42rem;
+    padding-top: 1.5rem;
     border-top: 1px solid var(--card-border);
     color: var(--text-color);
     font-size: 1.08rem;
@@ -263,7 +328,14 @@
 }
 
 .publication-article__body p {
-    margin: 0 0 1.1rem;
+    margin: 0 0 1.2rem;
+}
+
+/* The lead: the first paragraph, slightly larger. */
+.publication-article__body p:first-child {
+    color: var(--primary-color);
+    font-size: 1.22rem;
+    line-height: 1.65;
 }
 
 .publication-source {
@@ -271,33 +343,75 @@
     color: var(--muted-text);
 }
 
+/* Supporting document: a small box; the viewer opens only on "Read the PDF" (11/12/2026). */
 .publication-pdf {
-    margin-top: 2rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--card-border);
+    max-width: 42rem;
+    margin-top: 1.75rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+    background: #f6f8fc;
 }
 
-.publication-pdf h2 {
-    margin: 0 0 0.75rem;
+.publication-pdf__file {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.publication-pdf__icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 3.1rem;
+    border-radius: 0.35rem;
+    background: #b3261e;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+}
+
+.publication-pdf h3 {
+    margin: 0;
     color: var(--primary-color);
-    font-size: 1.2rem;
+    font-size: 1.02rem;
+}
+
+.publication-pdf__name {
+    margin: 0.15rem 0 0;
+    color: var(--muted-text);
+    font-size: 0.92rem;
+}
+
+.publication-pdf__viewer {
+    margin-top: 0.75rem;
+}
+
+.publication-pdf__viewer[hidden] {
+    display: none;
 }
 
 .publication-pdf__frame {
     display: block;
     width: 100%;
-    height: min(75vh, 52rem);
+    height: min(70vh, 48rem);
     border: 1px solid var(--card-border);
     border-radius: 0.6rem;
     background: #f4f7fc;
 }
 
 .publication-pdf__actions {
-    margin: 1rem 0 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0.9rem 0 0;
 }
 
 .publication-pdf__note {
-    margin: 0;
+    margin: 0.5rem 0 0;
     color: var(--muted-text);
     font-size: 0.9rem;
 }
@@ -318,13 +432,45 @@
         flex-direction: column;
     }
 
-    .publication-meta span + span::before {
+    .publication-meta span:not(:last-child)::after {
         content: none;
     }
 
     /* Phones: full-width button, like the other forms. */
+    .publications-filter__actions,
     .publications-filter .btn-primary,
-    .publication-pdf__actions .btn-primary {
-        width: 100%;
+    .publication-pdf__actions a {
+        flex: 1 1 100%;
+        justify-content: center;
+        text-align: center;
     }
+}
+
+
+
+/* Source the author gave: plain text, not a link (nothing on this page leaves it, 11/12/2026). */
+.publication-source__url {
+    overflow-wrap: anywhere;
+}
+
+/* One small grey line at the very end (11/12/2026). */
+.publication-fingerprint {
+    margin: 1.75rem 0 0;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--card-border);
+    color: var(--muted-text);
+    font-size: 0.88rem;
+}
+
+.publication-fingerprint a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted-text);
+    font-weight: 600;
+}
+
+.publication-fingerprint a:hover,
+.publication-fingerprint a:focus-visible {
+    color: var(--secondary-color);
 }

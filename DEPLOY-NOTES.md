@@ -5,6 +5,27 @@ Newest first. Back up the database before every migration (README, "Back up the 
 
 ---
 
+## Report links, Publications as a news page, author names shown by default (11/12/2026)
+
+**1. Back up the database, then run the migration** (safe to run twice; after the report
+withdrawal one):
+
+```powershell
+Get-Content .\database\migrations\2026-12-11_author_names_shown.sql | docker exec -i dissent-mysql mysql -udissent -pdissent_dev dissent_local
+```
+
+It makes the author's name shown by default and adds `reports.author_name_choice_at`. Existing
+reports without a recorded choice switch to showing the name; authors can tick "Hide my name"
+under "My reports" at any time. Running it again never undoes a "Hide my name".
+
+**2. Files.** New `docs/assets/JavaScript/publications.js`. `docs/Pages/publication.php` is now
+only a 301 redirect to `publications.php?id=N`; keep it (old links and emails use it).
+No new `.env` settings, no container rebuild. Hard-refresh once after deploying
+(`base.css?v=13`, `help.js?v=4`, `publications.css?v=9`, `publications.js?v=2`,
+`media_center.css?v=5`, `reports.css?v=9`).
+
+---
+
 ## Addition A – Deleting and withdrawing reports (11/12/2026)
 
 **Run the migration** (safe to run twice):

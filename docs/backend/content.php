@@ -1074,7 +1074,7 @@ function get_publications($search = "", $show_all_statuses = false)
         JOIN users u ON r.user_id = u.id
         LEFT JOIN organisations o ON o.id = r.organisation_id
     ";
-    // Byline and search follow "Show my name publicly" (plan phase 1): an author who
+    // Byline and search follow "Hide my name" (shown by default since 11/12/2026): an author who
     // hides their name is "DiSSENT contributor" and cannot be found by their name.
 
     $conditions = array();
@@ -1168,10 +1168,10 @@ function get_updates($limit = 6)
         LIMIT $limit
     ");
 
-    // Keep the original function's escaped-HTML return format.
+    // Escaped HTML. The title opens the published report (one rule for report links, 11/12/2026).
     return array_map(function ($row) {
-        return 'Report “' . e($row['title'])
-            . '” was approved for publication.';
+        return 'Report “<a href="publications.php?id=' . (int) $row['id'] . '">' . e($row['title'])
+            . '</a>” was approved for publication.';
     }, $rows);
 }
 
@@ -1470,7 +1470,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'Where can I read published reports?',
-                    'a' => 'Open Publications in the menu (no account needed). It lists every approved report, newest first, 10 per page, with the byline, organisation, approval date and a short summary. Filter by organisation, or type a word in "Search publications" at the top of any page. "Read report" opens the whole report as an article, with its PDF if the author chose to publish it, and "Verified on the blockchain" when its fingerprint is recorded. The fingerprint shows that the text was not changed after approval; it does not prove that the report is true.',
+                    'a' => 'Open Publications in the menu (no account needed). The list shows every approved report, newest first, 10 per page, with the byline, organisation and approval date. Filter by organisation, or type a word in "Search publications" at the top of any page. Click a report to read it in full next to the list (on a phone it opens full screen, with "Back to the list"), with its PDF and "Download PDF" if the author chose to publish it. At the end, "Fingerprint recorded on the blockchain · Check the record" shows when its fingerprint is recorded. The fingerprint shows that the text was not changed after approval; it does not prove that the report is true.',
                     'links' => array('publications.php' => 'Open Publications'),
                 ),
                 array(
@@ -1661,7 +1661,7 @@ function faq_items()
                 ),
                 array(
                     'q' => 'How do I check a report?',
-                    'a' => 'Open Verification, type a report ID or title in "Find a Report" and press "Find Report" (searching by a journalist\'s name is not possible, to protect authors who hide their name). You can also press "View Record" in the "Recent Recorded Verifications" table to request the current record from the verification service.',
+                    'a' => 'Open Verification, type a report ID or title in "Find a Report" and press "Find Report" (searching by a journalist\'s name is not possible, to protect authors who hide their name). You can also press "Check the blockchain record" in the list of recorded reports to request the current record from the verification service, or press a title to read the report.',
                     'links' => array('verification.php' => 'Open Verification'),
                 ),
             ),
@@ -1721,7 +1721,7 @@ function faq_items()
                     'q' => 'How do I stay safe on DiSSENT?',
                     'a' => 'No website is completely safe, so share only what you need to.',
                     'steps' => array(
-                        'Keep "Show my name publicly" off if your name could put you or others at risk. You can use a pen name when you apply for verification.',
+                        'Your name is shown on published reports by default. If it could put you or others at risk, tick "Hide my name" on the report form (or later under "My reports"); the byline is then "DiSSENT contributor". You can use a pen name when you apply for verification.',
                         'Use a general area, not an exact address, as the location of a report, and do not name sources who could be identified.',
                         'Check the text and pictures of a PDF before you upload it. DiSSENT removes hidden details such as the author name in its properties, but not what is written or shown inside the file.',
                         'Do not send passwords or ID numbers in messages. Messages with personal details are held for an administrator to check.',
@@ -1745,11 +1745,11 @@ function faq_items()
             'items' => array(
                 array(
                     'q' => 'Who can see my reports?',
-                    'a' => 'Before a decision, only you and the partner admins who review it can see your report. When it is approved, it is published on the Publications page and in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link and the approval date. Your name (and professional category) is shown only if you ticked "Show my name publicly"; otherwise the byline is "DiSSENT contributor", and nobody can find the report by searching your name. Your PDF is published with the report only if you ticked "Publish my PDF with the report" (for reports sent before 10/12/2026 it stays private unless you tick it). You can change both under "My reports" at any time.',
+                    'a' => 'Before a decision, only you and the partner admins who review it can see your report. When it is approved, it is published on the Publications page and in the Media Centre: anyone can see its title, category, description, location (if you gave one), evidence link and the approval date. Your name (and professional category) is shown by default. If you ticked "Hide my name", the byline is "DiSSENT contributor" and nobody can find the report by searching your name. Reports sent before 11/12/2026 now show the name too, unless the author ticks "Hide my name". Your PDF is published with the report only if you ticked "Publish my PDF with the report" (for reports sent before 10/12/2026 it stays private unless you tick it). You can change both under "My reports" at any time.',
                 ),
                 array(
                     'q' => 'Who can see my name?',
-                    'a' => 'Other members see your name and professional category only if they are your contact, or if you send them a message request. Members can also find you by typing your name in Messaging (they see your name and organisation), unless you switch on "Hide me from name search" in Settings. Your email address is never shown to other members, and there is no list of all members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown only if you ticked "Show my name publicly"; otherwise the byline is "DiSSENT contributor". You can change this for each report under "My reports".',
+                    'a' => 'Other members see your name and professional category only if they are your contact, or if you send them a message request. Members can also find you by typing your name in Messaging (they see your name and organisation), unless you switch on "Hide me from name search" in Settings. Your email address is never shown to other members, and there is no list of all members to browse. Administrators can see your name when they review your reports or held messages. On a published report your name (and professional category) is shown by default; if you ticked "Hide my name", the byline is "DiSSENT contributor". You can change this for each report under "My reports".',
                 ),
                 array(
                     'q' => 'Who can see my messages?',

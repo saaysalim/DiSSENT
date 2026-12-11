@@ -23,7 +23,7 @@ header('Cache-Control: no-store');
     <title>Page not found - DiSSENT</title>
     <meta name="description" content="This DiSSENT page could not be found.">
     <meta name="robots" content="noindex">
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/info.css?v=2">
 </head>
 <body>

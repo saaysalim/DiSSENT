@@ -46,4 +46,4 @@ $dissent_on_help = basename($_SERVER['SCRIPT_NAME'] ?? '') === 'help.php';
 </footer>
 
 <script src="../assets/JavaScript/app.js?v=7"></script>
-<script src="../assets/JavaScript/help.js?v=3"></script>
+<script src="../assets/JavaScript/help.js?v=4"></script>

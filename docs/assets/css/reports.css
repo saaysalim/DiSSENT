@@ -429,3 +429,28 @@
     }
 }
 
+/* Report titles in "My reports" open the article (published) or the report details. */
+.reports-page .report-title-link {
+    display: inline-block;
+    min-height: 44px;
+    padding: 0.35rem 0;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+/* "Read the published report" and "Check the blockchain record": separate 44px tap targets. */
+.reports-page .report-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+}
+
+.reports-page .report-navigation a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+

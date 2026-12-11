@@ -1,7 +1,7 @@
 <?php
 /*
  * The PDF of a published report (plan phase 1, 10/12/2026).
- *   publication_file.php?id=N             shown inside publication.php
+ *   publication_file.php?id=N             shown inside publications.php
  *   publication_file.php?id=N&download=1  "Download PDF"
  * Only for APPROVED reports whose author agreed to publish the PDF (reports.pdf_public).
  * The file is read from the private folder outside the website; there is no direct path.
@@ -30,7 +30,7 @@ if ($path === null) {
 
 $download = ($_GET['download'] ?? '') === '1';
 
-// This response may be shown inside publication.php (same site only).
+// This response may be shown inside publications.php (same site only).
 header_remove('Content-Security-Policy');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'self'");
 header('X-Frame-Options: SAMEORIGIN');

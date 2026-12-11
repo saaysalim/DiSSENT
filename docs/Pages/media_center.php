@@ -67,9 +67,9 @@ $partners = $content['partners'] ?? array();
     <title>Media Centre - DiSSENT</title>
     <meta name="description" content="Read reports approved for publication on DiSSENT and search by title, author or topic.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/home.css?v=2">
-    <link rel="stylesheet" href="../assets/css/media_center.css?v=4">
+    <link rel="stylesheet" href="../assets/css/media_center.css?v=5">
 </head>
 
 <body>
@@ -233,7 +233,13 @@ $partners = $content['partners'] ?? array();
                             Approved for publication
                         </span>
 
-                        <h3><?php echo e($pub['title']); ?></h3>
+                        <?php /* One rule for report links (11/12/2026): title, card and "Read report"
+                                 open the published report; the whole card is clickable. */ ?>
+                        <?php if ($is_preview_sample): ?>
+                            <h3><?php echo e($pub['title']); ?></h3>
+                        <?php else: ?>
+                            <h3><a class="featured-card__link" href="publications.php?id=<?php echo (int) $pub['id']; ?>"><?php echo e($pub['title']); ?></a></h3>
+                        <?php endif; ?>
 
                         <p class="pub-meta">
                             By <?php echo e($pub['fullname']); ?>
@@ -266,22 +272,9 @@ $partners = $content['partners'] ?? array();
                             <?php echo e(summarize($description, 200)); ?>
                         </p>
 
-                        <details class="publication-details">
-                            <summary>Read more</summary>
-
-                            <div class="publication-body">
-                                <?php
-                                echo nl2br(e($description), false);
-                                ?>
-                            </div>
-
-                            <?php if (!empty($pub['location'])): ?>
-                                <p class="pub-location">
-                                    <strong>Reported location:</strong>
-                                    <?php echo e($pub['location']); ?>
-                                </p>
-                            <?php endif; ?>
-                        </details>
+                        <?php if (!$is_preview_sample): ?>
+                            <a class="pub-read" href="publications.php?id=<?php echo (int) $pub['id']; ?>">Read report<span class="visually-hidden">: <?php echo e($pub['title']); ?></span></a>
+                        <?php endif; ?>
 
                         <?php if ($block_hash !== ''): ?>
                             <div class="publication-record">

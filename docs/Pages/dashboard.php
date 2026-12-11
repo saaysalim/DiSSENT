@@ -94,7 +94,7 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
     <title>Dashboard - DiSSENT</title>
     <meta name="description" content="Your DiSSENT dashboard: site numbers, your reports, your messages and quick links.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/dashboard.css?v=3">
 </head>
 
@@ -209,7 +209,8 @@ $show_getting_started = !$dashboard_error && $my['total'] === 0 && $messages_any
         }
     ?>
         <div class="activity-card">
-            <strong><?php echo e($report['title']); ?></strong>
+            <?php /* One rule for report links: published -> article, otherwise -> own details. */ ?>
+            <strong><a href="<?php echo $report['status'] === 'Approved' ? 'publications.php?id=' . (int) $report['id'] : 'reports.php?review=' . (int) $report['id']; ?>"><?php echo e($report['title']); ?></a></strong>
             <span class="activity-meta">
                 <span class="activity-status activity-status--<?php echo e(strtolower(str_replace(' ', '-', $my_label))); ?>"><?php echo e($my_label); ?></span>
                 · submitted <?php echo e(date('d M Y', strtotime((string) $report['created_at']))); ?>

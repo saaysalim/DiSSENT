@@ -237,7 +237,7 @@ $form = array(
     'evidence' => ''
 );
 // Publishing choices on the form: name hidden by default, PDF published by default.
-$form_show_name = 0;
+$form_show_name = 1;   // names are shown unless the author ticks "Hide my name" (11/12/2026)
 $form_pdf_public = 1;
 
 /*
@@ -285,12 +285,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit();
     } elseif (($_POST['action'] ?? '') === 'publish_settings') {
         /*
-         * "Show my name publicly" and "Publish my PDF" for one of the author's own reports
+         * "Hide my name" and "Publish my PDF" for one of the author's own reports
          * (plan phase 1). Takes effect at once, also for reports that are already published.
          */
         verify_csrf();
         $settings_id = filter_var($_POST['report_id'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
-        $show_name = ($_POST['show_author_name'] ?? '') === '1' ? 1 : 0;
+        $show_name = ($_POST['hide_author_name'] ?? '') === '1' ? 0 : 1;
         $pdf_public = ($_POST['pdf_public'] ?? '') === '1' ? 1 : 0;
         try {
             $found = false;
@@ -303,7 +303,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdf_failed = false;
             if ($found) {
                 mysqli_stmt_close($report_query(
-                    'UPDATE reports SET show_author_name = ?, pdf_public = ? WHERE id = ? AND user_id = ?',
+                    'UPDATE reports SET show_author_name = ?, author_name_choice_at = UTC_TIMESTAMP(), pdf_public = ? WHERE id = ? AND user_id = ?',
                     'iiii',
                     array($show_name, $pdf_public, $settings_id, $user_id)
                 ));
@@ -341,7 +341,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? trim($input)
                 : '';
         }
-        $form_show_name = ($_POST['show_author_name'] ?? '') === '1' ? 1 : 0;
+        $form_show_name = ($_POST['hide_author_name'] ?? '') === '1' ? 0 : 1;
         $form_pdf_public = ($_POST['pdf_public'] ?? '') === '1' ? 1 : 0;
 
         // Category: one of report_categories(), or "Other" with the person's own words.
@@ -545,14 +545,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  * Review list: the author's partner organisation (journalists and partner
                  * admins), otherwise NULL = the shared queue that every partner admin sees.
                  */
-                // "Show my name publicly" (default off) and "Publish my PDF" (plan phase 1).
+                // "Hide my name" (default off, so the name is shown; 11/12/2026) and "Publish my PDF".
                 $stmt = $report_query(
                     "INSERT INTO reports
                         (user_id, title, category, description,
-                        location, evidence, status, organisation_id, show_author_name, pdf_public)
+                        location, evidence, status, organisation_id, show_author_name, author_name_choice_at, pdf_public)
                     SELECT ?, ?, ?, ?, ?, ?, 'Pending',
                         (SELECT IF(u.role IN ('journalist', 'partner_admin'), u.organisation_id, NULL)
-                         FROM users u WHERE u.id = ?), ?, ?",
+                         FROM users u WHERE u.id = ?), ?, UTC_TIMESTAMP(), ?",
                     'isssssiii',
                     array(
                         $user_id,
@@ -718,8 +718,8 @@ try {
     <title>Reports - DiSSENT</title>
     <meta name="description" content="Submit a report with an optional PDF and follow its editorial review status.">
 
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
-    <link rel="stylesheet" href="../assets/css/reports.css?v=7">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
+    <link rel="stylesheet" href="../assets/css/reports.css?v=9">
 </head>
 <body>
 
@@ -867,10 +867,10 @@ try {
                     <fieldset class="report-publish-choices">
                         <legend>If your report is approved and published</legend>
                         <label class="report-check">
-                            <input type="checkbox" name="show_author_name" value="1"<?php echo $form_show_name ? ' checked' : ''; ?>>
-                            <span>Show my name publicly</span>
+                            <input type="checkbox" name="hide_author_name" value="1"<?php echo $form_show_name ? '' : ' checked'; ?>>
+                            <span>Hide my name (show &lsquo;DiSSENT contributor&rsquo; instead)</span>
                         </label>
-                        <small class="report-help">Off: the byline says &ldquo;DiSSENT contributor&rdquo; instead of your name.</small>
+                        <small class="report-help">Your name is shown by default. Journalists at risk can tick this so their name never appears on the report.</small>
                         <label class="report-check">
                             <input type="checkbox" name="pdf_public" value="1"<?php echo $form_pdf_public ? ' checked' : ''; ?>>
                             <span>Publish my PDF with the report</span>
@@ -977,7 +977,14 @@ try {
 
                     <article class="report-card" id="report-<?php echo (int) $row['id']; ?>">
                         <div class="report-card-heading">
-                            <h3><?php echo e($row['title']); ?></h3>
+                            <?php
+                            // One rule for report links (11/12/2026): a published report opens its article;
+                            // any other report opens its own details here (never Verification).
+                            $title_link = $review_id !== null ? '' : ($status_key === 'approved'
+                                ? 'publications.php?id=' . (int) $row['id']
+                                : 'reports.php?review=' . (int) $row['id']);
+                            ?>
+                            <h3><?php if ($title_link !== ''): ?><a class="report-title-link" href="<?php echo e($title_link); ?>"><?php echo e($row['title']); ?></a><?php else: ?><?php echo e($row['title']); ?><?php endif; ?></h3>
                             <span class="report-status <?php echo e($status_class); ?>" title="<?php echo e($status_help); ?>">
                                 <?php echo e($status_label); ?>
                             </span>
@@ -1059,8 +1066,8 @@ try {
                                 <input type="hidden" name="report_id" value="<?php echo (int) $row['id']; ?>">
                                 <p class="report-publish-choices__title"><?php echo $status_key === 'approved' ? 'On the published report' : 'If this report is published'; ?></p>
                                 <label class="report-check">
-                                    <input type="checkbox" name="show_author_name" value="1"<?php echo (int) $row['show_author_name'] === 1 ? ' checked' : ''; ?>>
-                                    <span>Show my name publicly</span>
+                                    <input type="checkbox" name="hide_author_name" value="1"<?php echo (int) $row['show_author_name'] === 1 ? '' : ' checked'; ?>>
+                                    <span>Hide my name (show &lsquo;DiSSENT contributor&rsquo; instead)</span>
                                 </label>
                                 <?php if ($row['document_id'] !== null && (int) $row['document_clean_failed'] === 1): ?>
                                     <input type="hidden" name="pdf_public" value="0">
@@ -1080,11 +1087,8 @@ try {
 
                         <?php if ($status_key === 'approved'): ?>
                             <p class="report-navigation">
-                                <a href="publication.php?id=<?php echo (int) $row['id']; ?>">Read the published report</a>
-                                &middot;
-                                <a href="verification.php?report_id=<?php echo (int) $row['id']; ?>">
-                                    View verification record
-                                </a>
+                                <a href="publications.php?id=<?php echo (int) $row['id']; ?>">Read the published report</a>
+                                <a href="verification.php?report_id=<?php echo (int) $row['id']; ?>">Check the blockchain record</a>
                             </p>
                         <?php endif; ?>
 

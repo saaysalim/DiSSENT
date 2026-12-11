@@ -27,7 +27,7 @@ $help_result = $help_question !== '' ? help_answer($help_question) : null;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Help - DiSSENT</title>
     <meta name="description" content="Help for DiSSENT: joining, reports, messaging, verification, staying safe and your privacy, with a help assistant.">
-    <link rel="stylesheet" href="../assets/css/base.css?v=10">
+    <link rel="stylesheet" href="../assets/css/base.css?v=13">
     <link rel="stylesheet" href="../assets/css/faq.css?v=4">
     <link rel="stylesheet" href="../assets/css/help.css?v=1">
     <script src="../assets/JavaScript/faq.js?v=3" defer></script>

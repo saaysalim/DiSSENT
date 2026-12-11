@@ -981,7 +981,7 @@ main h1:focus {
 /* One-row header from 1600px: slightly tighter menu so 12 items (super admin) fit. */
 @media (min-width: 1600px) {
     #siteHeader #primaryNavigation ul {
-        gap: 2px 8px;
+        gap: 2px 6px;
     }
 
     #siteHeader #primaryNavigation a {
@@ -1333,6 +1333,17 @@ main h1:focus {
     }
 }
 
+/* One-row header: a long name must not push the menu onto two rows at 1600px (11/12/2026). */
+@media (min-width: 1600px) {
+    #siteHeader #headerTools > a.header-profile {
+        max-width: 100px;
+    }
+
+    #siteHeader .header-profile__name {
+        max-width: 84px;
+    }
+}
+
 /* Phones and tablets (sidebar): picture and name side by side. */
 @media (max-width: 1024px) {
     #siteHeader #headerTools > a.header-profile {
@@ -1585,6 +1596,17 @@ main h1:focus {
     font-weight: 600;
 }
 
+/* Any screen (11/12/2026): help.js adds is-tucked while "Need help?" would cover a link or
+   button (on phones: any text), so it never blocks a click. */
+.help-launcher {
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.help-launcher.is-tucked {
+    visibility: hidden;
+    opacity: 0;
+}
+
 /* Phones (under 600px): a small round "?" button (44px) that covers less, and it stays out
    of the way like "Back to top" (help.js adds is-tucked while it would cover text). */
 @media (max-width: 599px) {
@@ -1610,10 +1632,6 @@ main h1:focus {
         font-weight: 800;
     }
 
-    .help-launcher.is-tucked {
-        visibility: hidden;
-        opacity: 0;
-    }
 }
 
 @media (max-width: 480px) {

@@ -88,7 +88,7 @@ $new_request_open = isset($_GET['new']) || $contact_form !== array() || $contact
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Messaging - DiSSENT</title>
 <meta name="description" content="Message your DiSSENT contacts. Find people by name or email address; they accept your request before you can write.">
-<link rel="stylesheet" href="../assets/css/base.css?v=10">
+<link rel="stylesheet" href="../assets/css/base.css?v=13">
 <link rel="stylesheet" href="../assets/css/messaging.css?v=8">
 </head>
 
